@@ -1,0 +1,107 @@
+// Tiny store: users, sessions, projects. Locally a JSON file; on Vercel an Upstash Redis key
+// (KV_REST_API_URL / KV_REST_API_TOKEN, or UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN).
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const REDIS_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+const REDIS_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+const KEY = process.env.PAKLAND_DB_KEY || 'pakland:db';
+const useRedis = Boolean(REDIS_URL && REDIS_TOKEN);
+const onVercel = Boolean(process.env.VERCEL);
+
+// File fallback: the repo folder locally, /tmp on Vercel (temporary, lost on cold start).
+const dir = onVercel ? '/tmp/pakland' : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../data');
+const file = path.join(dir, 'db.json');
+try { fs.mkdirSync(dir, { recursive: true }); } catch {}
+
+let db = { users: [], sessions: {}, projects: [] };
+if (!useRedis) try { db = { ...db, ...JSON.parse(fs.readFileSync(file, 'utf8')) }; } catch {}
+
+const redis = async (cmd) => {
+  const r = await fetch(REDIS_URL, { method: 'POST', headers: { authorization: `Bearer ${REDIS_TOKEN}`, 'content-type': 'application/json' }, body: JSON.stringify(cmd) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw new Error(j.error || `Redis HTTP ${r.status}`);
+  return j.result;
+};
+
+let pending = Promise.resolve();
+const save = () => {
+  const snapshot = JSON.stringify(db);
+  if (useRedis) pending = pending.catch(() => {}).then(() => redis(["SET", KEY, snapshot]));
+  else fs.writeFileSync(file, snapshot);
+};
+// Called before each request: pull the latest copy so every serverless instance sees the same data.
+export async function ready() {
+  if (!useRedis) return;
+  await pending.catch(() => {});
+  const raw = await redis(['GET', KEY]);
+  if (raw) db = { users: [], sessions: {}, projects: [], ...JSON.parse(raw) };
+}
+export const flush = () => pending;
+export const mode = () => (useRedis ? 'redis' : onVercel ? 'temporary (/tmp): add Upstash Redis to keep accounts' : 'file');
+
+const hash = (pw, salt) => crypto.scryptSync(pw, salt, 32).toString('hex');
+const id = () => crypto.randomBytes(9).toString('base64url');
+const pub = (u) => ({ id: u.id, name: u.name, email: u.email, company: u.company });
+
+export function register({ name, email, password, company }) {
+  email = String(email || '').trim().toLowerCase();
+  if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('Enter a valid email.');
+  if (String(password || '').length < 6) throw new Error('Password needs at least 6 characters.');
+  if (db.users.some((u) => u.email === email)) throw new Error('That email already has an account. Log in instead.');
+  const salt = id();
+  const u = { id: id(), name: String(name || email.split('@')[0]).slice(0, 60), company: String(company || '').slice(0, 80), email, salt, hash: hash(password, salt), created: Date.now() };
+  db.users.push(u);
+  return session(u);
+}
+
+export function login({ email, password }) {
+  email = String(email || '').trim().toLowerCase();
+  const u = db.users.find((x) => x.email === email);
+  if (!u) throw new Error('Wrong email or password.');
+  const a = Buffer.from(hash(String(password || ''), u.salt), 'hex'), b = Buffer.from(u.hash, 'hex');
+  if (!crypto.timingSafeEqual(a, b)) throw new Error('Wrong email or password.');
+  return session(u);
+}
+
+function session(u) {
+  const token = crypto.randomBytes(24).toString('base64url');
+  db.sessions[token] = { userId: u.id, at: Date.now() };
+  save();
+  return { token, user: pub(u) };
+}
+
+export function userFor(token) {
+  const s = token && db.sessions[token];
+  const u = s && db.users.find((x) => x.id === s.userId);
+  return u ? pub(u) : null;
+}
+
+export function logout(token) { delete db.sessions[token]; save(); }
+
+const summary = (p) => ({ id: p.id, title: p.title, brief: p.brief, updated: p.updated, created: p.created, pass: p.pass, versions: (p.versions || []).length });
+export const listProjects = (uid) => db.projects.filter((p) => p.userId === uid).sort((a, b) => b.updated - a.updated).map(summary);
+export const getProject = (uid, pid) => db.projects.find((p) => p.userId === uid && p.id === pid) || null;
+
+export function saveProject(uid, data, pid) {
+  let p = pid && getProject(uid, pid);
+  const fields = ['title', 'brief', 'req', 'candidates', 'bestId', 'review', 'versions', 'activeVersion', 'pass'];
+  if (!p) {
+    p = { id: id(), userId: uid, created: Date.now() };
+    db.projects.push(p);
+  }
+  fields.forEach((f) => { if (data[f] !== undefined) p[f] = data[f]; });
+  p.title = String(p.title || 'Untitled design').slice(0, 120);
+  p.updated = Date.now();
+  save();
+  return summary(p);
+}
+
+export function deleteProject(uid, pid) {
+  const n = db.projects.length;
+  db.projects = db.projects.filter((p) => !(p.userId === uid && p.id === pid));
+  save();
+  return db.projects.length < n;
+}

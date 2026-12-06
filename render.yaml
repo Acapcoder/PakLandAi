@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: naqsha-ai
+    runtime: node
+    plan: free
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_DESIGN_MODEL
+        value: gemini-2.5-flash
+      - key: GEMINI_PRIMARY_MODEL
+        value: gemini-2.5-flash

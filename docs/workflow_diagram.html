@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pakland.ai · House Design Workflow</title>
+<link rel="icon" type="image/svg+xml" href="../client/public/pakland-icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a planning office's process sheet, plain and exact.
+   IDEA: the workflow drawn like a ruled drawing-office flow chart.
+   PICTURE: one large SVG flow, seven stages, with the repair loops in brick.
+   COLOUR and TYPE: stone ground, black ink, brick for loops; Schibsted Grotesk.
+   LAYOUT: title, the diagram full width, then a ruled table of who does what. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#e7e4df,#171513);--ink:light-dark(#161412,#ece8e2);
+  --panel:light-dark(#ffffff,#24211e);--muted:light-dark(#5b564f,#a9a29a);
+  --rule:light-dark(#c9c4bc,#3a3632);--brick:light-dark(#c8371e,#ec6a4f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(30px,4.2vw,46px);line-height:1.05;margin:0 0 12px;text-wrap:balance;font-weight:700;letter-spacing:-.015em}
+h2{font-size:22px;margin:0 0 10px;line-height:1.2}
+.lede{max-width:68ch;margin:0;color:var(--muted)}
+figure{margin:28px 0 0;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:clamp(12px,2vw,24px)}
+.scroll{overflow-x:auto}
+figure svg{display:block;width:100%;height:auto;min-width:760px;color:var(--ink)}
+figcaption{font-size:14px;color:var(--muted);margin-top:12px;max-width:80ch}
+svg text{font-family:"Schibsted Grotesk",system-ui,sans-serif;font-size:12px;fill:currentColor}
+svg .b{font-weight:700;font-size:13.5px}
+svg .s{font-size:11.5px}
+svg .ai{fill:var(--panel);stroke:currentColor;stroke-width:1.5}
+svg .code{fill:var(--ink);stroke:var(--ink)}
+svg .inv{fill:var(--bg)}
+svg .sub{fill:var(--bg);stroke:none}
+svg .who{fill:none;stroke:currentColor;stroke-width:1.5;stroke-dasharray:5 4}
+svg .ln{fill:none;stroke:currentColor;stroke-width:1.5}
+svg .lp{fill:none;stroke:var(--brick);stroke-width:1.8}
+svg .dash{stroke-dasharray:5 4}
+svg .bt{fill:var(--brick)}
+svg .bf{fill:var(--brick)}
+svg .kf{fill:currentColor}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:clamp(20px,4vw,48px);align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.facts{list-style:none;margin:0;padding:0}
+.facts li{border-top:1px solid var(--rule);padding:10px 0}
+.facts b{display:block;font-size:20px;line-height:1.2}
+.facts span{font-size:14px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{text-align:left;font-weight:700;border-bottom:2px solid var(--ink);padding:8px 10px 8px 0}
+td{border-bottom:1px solid var(--rule);padding:9px 10px 9px 0;vertical-align:top}
+code{font-size:13px;overflow-wrap:anywhere}
+.note{font-size:14px;color:var(--muted);margin-top:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<section class="band">
+<div class="wrap">
+<h1>The AI writes a script, code checks it, and nothing reaches the client until the check passes</h1>
+<p class="lede">How AI House Design Studio turns a brief into checked plans, an elevation and a 3D model, drawn from <code>docs/PROJECT_OVERVIEW.md</code>. Gemini never draws: it writes ArchiScript, a geometry engine builds and tests the house, and every drawing comes from that one checked model.</p>
+
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 1000 1190" role="img" aria-label="Workflow: client brief, agent chat, four concepts, ArchiScript design, geometry engine check, repair loops back to design or concepts, self-review, one massing model producing plans, elevation and 3D, then regenerate edits that are re-checked by the engine.">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="kf"/></marker>
+<marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="bf"/></marker>
+</defs>
+
+<!-- legend -->
+<rect x="30" y="24" width="24" height="15" rx="3" class="ai"/><text x="64" y="36">Gemini (AI) step</text>
+<rect x="30" y="48" width="24" height="15" rx="3" class="code"/><text x="64" y="60">Code, no AI</text>
+<path d="M30 80H54" class="lp" marker-end="url(#r)"/><text x="64" y="84">Repair or re-check loop</text>
+
+<!-- client -->
+<rect x="360" y="20" width="280" height="56" rx="8" class="who"/>
+<text x="500" y="43" text-anchor="middle" class="b">Client brief</text>
+<text x="500" y="63" text-anchor="middle" class="s">“10 marla, 3 floors, 9 bedrooms, car porch”</text>
+<path d="M500 76V108" class="ln" marker-end="url(#a)"/>
+
+<!-- 1 agent chat -->
+<rect x="300" y="110" width="400" height="90" rx="6" class="ai"/>
+<text x="318" y="134" class="b">1  Agent chat</text>
+<text x="318" y="156">Brief reader pulls out plot, storeys, rooms, must-haves</text>
+<text x="318" y="176">Guided interview asks only what the brief leaves open</text>
+<rect x="760" y="118" width="200" height="76" rx="6" class="who"/>
+<text x="776" y="142" class="b">Pakistan knowledge base</text>
+<text x="776" y="162" class="s">53 entries, vector search</text>
+<text x="776" y="180" class="s">marla, setbacks, storey heights</text>
+<path d="M760 156H702" class="ln dash" marker-end="url(#a)"/>
+<text x="860" y="212" text-anchor="middle" class="s">context only, never blocks</text>
+<path d="M500 200V238" class="ln" marker-end="url(#a)"/>
+
+<!-- 2 concepts -->
+<rect x="300" y="240" width="400" height="72" rx="6" class="ai"/>
+<text x="318" y="264" class="b">2  Concepts</text>
+<text x="318" y="284">Gemini proposes 4 different layout ideas</text>
+<text x="318" y="302" class="s">ideas already used for this brief are skipped</text>
+<path d="M500 312V348" class="ln" marker-end="url(#a)"/>
+
+<!-- 3 design -->
+<rect x="300" y="350" width="400" height="130" rx="6" class="ai"/>
+<text x="318" y="374" class="b">3  Design in ArchiScript</text>
+<text x="318" y="393" class="s">4 concepts in parallel, one floor at a time</text>
+<rect x="318" y="403" width="82" height="34" rx="4" class="ai"/><text x="359" y="424" text-anchor="middle" class="s">Concept A</text>
+<rect x="412" y="403" width="82" height="34" rx="4" class="ai"/><text x="453" y="424" text-anchor="middle" class="s">Concept B</text>
+<rect x="506" y="403" width="82" height="34" rx="4" class="ai"/><text x="547" y="424" text-anchor="middle" class="s">Concept C</text>
+<rect x="600" y="403" width="82" height="34" rx="4" class="ai"/><text x="641" y="424" text-anchor="middle" class="s">Concept D</text>
+<text x="318" y="457">Best ground floor kept; upper floors built on top,</text>
+<text x="318" y="473" class="s">each with its own room budget</text>
+<path d="M500 480V518" class="ln" marker-end="url(#a)"/>
+
+<!-- 4 engine -->
+<rect x="300" y="520" width="400" height="100" rx="6" class="code"/>
+<text x="318" y="544" class="b inv">4  Geometry engine, no AI</text>
+<text x="318" y="564" class="inv">Builds walls, doors, windows and furniture, then checks</text>
+<text x="318" y="584" class="s inv">doors on shared walls, access, privacy, daylight, stairs,</text>
+<text x="318" y="602" class="s inv">furniture clear of door swings, overhangs, client's counts</text>
+<path d="M500 620V658" class="ln" marker-end="url(#a)"/>
+
+<!-- decision -->
+<polygon points="500,660 590,700 500,740 410,700" class="ai"/>
+<text x="500" y="705" text-anchor="middle" class="b">Problems?</text>
+
+<!-- repair branches -->
+<path d="M590 700H738" class="lp" marker-end="url(#r)"/>
+<text x="668" y="692" text-anchor="middle" class="s bt">1–3 left</text>
+<path d="M640 700V780H738" class="lp" marker-end="url(#r)"/>
+<text x="648" y="770" class="s bt">many</text>
+<rect x="740" y="672" width="160" height="56" rx="6" class="ai"/>
+<text x="756" y="695" class="b">Line edits only</text>
+<text x="756" y="714" class="s">rest of the house unchanged</text>
+<rect x="740" y="752" width="220" height="56" rx="6" class="ai"/>
+<text x="756" y="775" class="b">Full repair</text>
+<text x="756" y="794" class="s">fresh concept after 3 failed rounds</text>
+<path d="M820 672V415H702" class="lp" marker-end="url(#r)"/>
+<text x="828" y="545" class="s bt">fix script</text>
+<path d="M935 752V276H702" class="lp" marker-end="url(#r)"/>
+<text x="927" y="300" text-anchor="end" class="s bt">start over</text>
+
+<path d="M500 740V778" class="ln" marker-end="url(#a)"/>
+<text x="508" y="764" class="s">none</text>
+
+<!-- 5 self review -->
+<rect x="300" y="780" width="400" height="84" rx="6" class="ai"/>
+<text x="318" y="804" class="b">5  Self-review</text>
+<text x="318" y="824">Gemini scores its design /10 as an architect in Pakistan</text>
+<text x="318" y="844" class="s">low score: one round of edits, kept only if it still passes</text>
+<path d="M300 844H270V600H298" class="lp dash" marker-end="url(#r)"/>
+<text x="263" y="722" text-anchor="middle" class="s bt" transform="rotate(-90 263 722)">re-check</text>
+<path d="M500 864V898" class="ln" marker-end="url(#a)"/>
+
+<!-- 6 outputs -->
+<rect x="300" y="900" width="400" height="150" rx="6" class="code"/>
+<text x="318" y="924" class="b inv">6  One massing model, every drawing</text>
+<rect x="314" y="938" width="116" height="48" rx="4" class="sub"/>
+<rect x="442" y="938" width="116" height="48" rx="4" class="sub"/>
+<rect x="570" y="938" width="116" height="48" rx="4" class="sub"/>
+<text x="372" y="958" text-anchor="middle" class="b">Floor plans</text><text x="372" y="976" text-anchor="middle" class="s">every storey, roof</text>
+<text x="500" y="958" text-anchor="middle" class="b">Elevation</text><text x="500" y="976" text-anchor="middle" class="s">4 facade styles</text>
+<text x="628" y="958" text-anchor="middle" class="b">3D model</text><text x="628" y="976" text-anchor="middle" class="s">live viewer</text>
+<text x="318" y="1012" class="inv">Exports: DXF · PDF · SVG · PNG · OBJ · Blender</text>
+<text x="318" y="1034" class="s inv">plan, elevation and 3D come from the same model</text>
+<path d="M500 1050V1088" class="ln" marker-end="url(#a)"/>
+
+<!-- 7 regenerate -->
+<rect x="300" y="1090" width="400" height="84" rx="6" class="ai"/>
+<text x="318" y="1114" class="b">7  Regenerate</text>
+<text x="318" y="1134">“make bedroom 2 three feet wider” edits the same script</text>
+<text x="318" y="1154" class="s">shows changed lines, refuses breaking edits, keeps versions</text>
+<path d="M300 1132H240V545H298" class="lp" marker-end="url(#r)"/>
+<text x="230" y="860" text-anchor="end" class="s bt">every client edit</text>
+<text x="230" y="876" text-anchor="end" class="s bt">is re-checked</text>
+</svg>
+</div>
+<figcaption>Black boxes are plain code; white boxes call Gemini. Every brick arrow leads back into the engine, either directly or through a redesign, so the self-review, the drawings and every later edit all sit behind the same physical checks.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap grid">
+<div>
+<h2>Measured so far</h2>
+<ul class="facts">
+<li><b>38 tests pass</b><span>parser, every engine check, line edits, elevation, 3D, mocked pipeline; no API calls</span></li>
+<li><b>224 to 436 s per design</b><span>three live briefs (5 and 10 marla, 1 to 3 floors), all passed every requirement</span></li>
+<li><b>23 s per edit</b><span>“make bedroom 1 two feet deeper” applied and still passed</span></li>
+<li><b>3 to 6 out of 10</b><span>the AI's own review of those passing designs: passing checks doesn't make a great house</span></li>
+</ul>
+<p class="note">Known gaps: not every run passes, and version history lives in the browser, so it's lost on reload.</p>
+</div>
+<div>
+<h2>Who does each step</h2>
+<table class="stack">
+<thead><tr><th>Stage</th><th>Done by</th><th>Backend file</th><th>API route</th></tr></thead>
+<tbody>
+<tr><td>1 Agent chat</td><td>Rules + Gemini</td><td><code>brief_parser.py</code>, <code>brief_interview.py</code>, <code>pakistan_rag.py</code></td><td><code>POST /api/brief/read</code>, <code>/interview</code></td></tr>
+<tr><td>2–3 Concepts, design</td><td>Gemini</td><td><code>gemini_cad_engine.py</code>, <code>design_script.py</code></td><td><code>POST /api/generate</code></td></tr>
+<tr><td>4 Engine checks</td><td>Code</td><td><code>plan_geometry_engine.py</code></td><td>runs inside every route</td></tr>
+<tr><td>5 Self-review</td><td>Gemini</td><td><code>gemini_cad_engine.py</code></td><td>part of generate</td></tr>
+<tr><td>6 Drawings, 3D</td><td>Code</td><td><code>massing_render.py</code></td><td><code>POST /api/export/{dxf,pdf,svg,png,obj,blend}</code></td></tr>
+<tr><td>7 Regenerate</td><td>Gemini + code</td><td><code>gemini_cad_engine.py</code></td><td><code>POST /api/regenerate</code>, <code>/api/script/run</code></td></tr>
+</tbody>
+</table>
+<p class="note">Models: <code>gemini-3-flash-preview</code> for design (falls back to <code>gemini-2.5-flash</code>, <code>gemini-3.1-flash-lite</code>); <code>gemini-embedding-001</code> for the knowledge base. Frontend: React 19 + Vite on port 5173, backend <code>api_server.py</code> on port 8000.</p>
+</div>
+</div>
+</section>
+</body>
+</html>

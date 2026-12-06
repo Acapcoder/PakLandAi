@@ -1,0 +1,176 @@
+// Code-only layout generator. Used as a known-good starting point for Gemini
+// and as a safety net when the AI is unavailable. Labelled "template" in the UI.
+
+const BED = 10, BATH = 4.5;
+
+function bedRow(n, W, door, startIdx, depth) {
+  // Pairs: [bath, bed] then [bed, bath] so baths sit at the outer walls.
+  if (n <= 0) return null;
+  const cols = [];
+  for (let i = 0; i < n; i++) {
+    const b = { name: `BED ROOM ${startIdx + i}`, type: 'bedroom', width: BED, door };
+    const t = { name: `BATH ${startIdx + i}`, type: 'bath', width: BATH, door: b.name };
+    if (i % 2 === 0) cols.push(t, b); else cols.push(b, t);
+  }
+  const used = cols.reduce((s, c) => s + c.width, 0);
+  const extra = (W - used) / n;
+  cols.forEach((c) => { if (c.type === 'bedroom') c.width = +(c.width + extra).toFixed(2); });
+  return { depth, cols };
+}
+
+// Commercial / institutional layout from a programme (req.program comes from the knowledge base or the interview).
+// Each floor: front rooms | full-width corridor | back rooms with the stair (and lift) stacked at one end.
+const CMIN = { classroom: 14, lab: 12, library: 12, ward: 11, icu: 12, ot: 14, consult: 9, nurse: 6, pharmacy: 8, gym: 15, changing: 7, toilet: 6, cafe: 10, staff: 10, office: 9, reception: 10, waiting: 10, store: 5 };
+const GROUND_FIRST = ['reception', 'waiting', 'pharmacy', 'consult', 'cafe', 'office', 'gym', 'changing'];
+export function commercialScript(req, variant = 'A', tight = false) {
+  const W = req.plot.width, D = req.plot.depth, F = Math.max(1, Math.min(4, req.floors || 2));
+  const corr = /hospital|clinic|school|nursing|college/i.test(req.building || '') ? 7 : 6;
+  const back = Math.max(12, Math.round((D - corr) / 2));
+  const front = D - corr - back;
+  const stairW = 9, liftW = F > 1 ? 6 : 0;
+  // Expand the programme into units, one per room.
+  const units = [];
+  (req.program || []).forEach((p) => { for (let i = 0; i < (+p.count || 1); i++) units.push({ type: p.type, name: (+p.count || 1) > 1 ? `${p.name} ${i + 1}` : p.name }); });
+  units.sort((a, b) => (GROUND_FIRST.includes(b.type) ? 1 : 0) - (GROUND_FIRST.includes(a.type) ? 1 : 0));
+  const toilets = units.filter((u) => u.type === 'toilet');
+  let rest = units.filter((u) => u.type !== 'toilet');
+  const wOf = (u, depth) => tight ? (CMIN[u.type] || 9) : Math.max(CMIN[u.type] || 9, Math.ceil(({ classroom: 300, lab: 240, library: 260, ward: 200, gym: 380, cafe: 150, ot: 260, icu: 200 }[u.type] || 0) / depth));
+  const fill = (avail, depth, pool) => {
+    const cols = [];
+    let used = 0;
+    for (let i = 0; i < pool.length && used < avail; ) {
+      const w = wOf(pool[i], depth);
+      if (used + w <= avail + 1e-6) { cols.push({ ...pool[i], width: w }); used += w; pool.splice(i, 1); } else i++;
+    }
+    if (cols.length && used < avail) { const extra = (avail - used) / cols.length; cols.forEach((c) => (c.width = +(c.width + extra).toFixed(2))); }
+    return cols;
+  };
+  const floors = [];
+  for (let i = 0; i < F; i++) {
+    const hall = i === 0 ? 'MAIN CORRIDOR' : `CORRIDOR ${i}`;
+    // front row
+    let frontCols;
+    if (i === 0) {
+      const rec = rest.find((u) => u.type === 'reception') || { type: 'reception', name: 'RECEPTION' };
+      rest = rest.filter((u) => u !== rec);
+      const rw = Math.max(12, Math.min(20, Math.round(W * 0.3)));
+      frontCols = [{ ...rec, width: rw, door: 'STREET' }, ...fill(W - rw, front, rest)];
+    } else frontCols = fill(W, front, rest);
+    if (!frontCols.length) frontCols = [{ name: i ? `TERRACE ${i}` : 'ENTRANCE LOBBY', type: i ? 'terrace' : 'lobby', width: W }];
+    // back row: stair, lift, a toilet if any are left, then rooms
+    const core = [{ name: 'STAIR', type: 'stair', width: stairW }];
+    if (liftW) core.push({ name: 'LIFT', type: 'lift', width: liftW });
+    const t = toilets.shift();
+    if (t) core.push({ ...t, width: 7 });
+    const coreW = core.reduce((s, c) => s + c.width, 0);
+    let backCols = fill(W - coreW, back, rest);
+    if (!backCols.length) { if (W - coreW >= 5) backCols = [{ name: `STORE ${i + 1}`, type: 'store', width: W - coreW }]; else core[core.length - 1].width += W - coreW; }
+    // spare toilets on the last floor go with the core
+    const rows = [
+      { depth: front, cols: frontCols },
+      { depth: corr, cols: [{ name: hall, type: 'corridor', width: W, door: i === 0 ? frontCols[0].name : 'STAIR' }] },
+      { depth: back, cols: [...core, ...backCols] },
+    ];
+    rows.forEach((r, ri) => r.cols.forEach((c) => { if (!c.door && ri !== 1 && c.type !== 'terrace') c.door = hall; if (c.type === 'terrace') c.door = hall; }));
+    floors.push({ name: i === 0 ? 'Ground floor' : `Floor ${i}`, rows });
+  }
+  if ((rest.length || toilets.length) && !tight) return commercialScript(req, variant, true);
+  const script = { plot: { width: W, depth: D }, floors };
+  if (variant === 'B') script.floors.forEach((f) => f.rows.forEach((r) => r.cols.reverse()));
+  return script;
+}
+
+export function templateScript(req, variant = 'A') {
+  if (req.kind === 'commercial') return commercialScript(req, variant);
+  const W = req.plot.width, D = req.plot.depth, F = Math.max(1, Math.min(3, req.floors || 1));
+  let front = D >= 80 ? 20 : 18;
+  let back = D >= 60 ? 16 : 14;
+  // Short envelopes (after setbacks): keep the 12 ft stair band, shrink front (≥16 for a car) and back (≥11) first.
+  const minFront = req.porch !== false ? 16 : 12;
+  let short = 12 - (D - front - back);
+  while (short > 0 && (front > minFront || back > 11)) {
+    if (back > 11) { back -= 0.5; short -= 0.5; }
+    if (short > 0 && front > minFront) { front -= 0.5; short -= 0.5; }
+  }
+  let mid = Math.max(12, Math.min(16, D - front - back));
+  let lawn = D - front - back - mid;
+  if (lawn < 6) { mid += lawn; lawn = 0; }
+  const stairW = W >= 30 ? 8 : 7, well = 5, kitchenW = 10;
+  const porch = req.porch !== false && W >= 25;
+
+  // Bedroom capacity per row.
+  const per = (w) => Math.max(0, Math.floor(w / (BED + BATH)));
+  const capG = per(W - kitchenW);
+  const capU = per(W);
+  const total = req.bedrooms || 3;
+  const frontCap = F === 1 && !porch ? per(W - 24) : 0;
+  const caps = [capG + frontCap];
+  for (let i = 1; i < F; i++) caps.push(2 * capU);
+  const dist = caps.map(() => 0);
+  if (req.bedroomsPerFloor) dist.fill(req.bedroomsPerFloor);
+  else {
+    // Round robin, upper floors first, within each floor's capacity.
+    let left = total;
+    const order = [...caps.keys()].slice(1).concat(0);
+    while (left > 0 && order.some((i) => dist[i] < caps[i])) {
+      for (const i of order) if (left > 0 && dist[i] < caps[i]) { dist[i]++; left--; }
+    }
+    if (left > 0) dist[F - 1] += left; // over capacity: the checks will say so
+  }
+
+  const floors = [];
+  // Ground floor
+  const g = [];
+  let groundBeds = dist[0];
+  let frontBeds = 0;
+  if (groundBeds > capG) frontBeds = Math.min(groundBeds - capG, frontCap);
+  const frontCols = [];
+  if (porch) {
+    const pw = Math.max(12, Math.round(W * 0.45));
+    frontCols.push({ name: 'CAR PORCH', type: 'porch', width: pw, door: 'STREET' });
+    frontCols.push({ name: 'DRAWING ROOM', type: 'drawing', width: W - pw, door: 'STREET' });
+  } else {
+    frontCols.push({ name: 'ENTRANCE LOBBY', type: 'lobby', width: Math.max(11, W - 13 - frontBeds * (BED + BATH)), door: 'STREET' });
+    frontCols.push({ name: 'DRAWING ROOM', type: 'drawing', width: 13, door: 'STREET' });
+    if (frontBeds) frontCols.push(...bedRow(frontBeds, frontBeds * (BED + BATH), 'LOUNGE', capG + 1, front).cols);
+  }
+  g.push({ depth: front, cols: frontCols });
+  g.push({ depth: mid, cols: [
+    { name: 'STAIR', type: 'stair', width: stairW, door: 'LOUNGE' },
+    { name: 'LOUNGE', type: 'lounge', width: W - stairW - well, door: porch ? 'CAR PORCH' : 'ENTRANCE LOBBY' },
+    { name: 'LIGHT WELL', type: 'open', width: well },
+  ] });
+  const gb = Math.min(groundBeds - frontBeds, capG);
+  const backCols = gb ? bedRow(gb, W - kitchenW, 'LOUNGE', 1, back).cols : [];
+  backCols.push({ name: 'KITCHEN', type: 'kitchen', width: gb ? kitchenW : W, door: 'LOUNGE' });
+  g.push({ depth: back, cols: backCols });
+  if (lawn) g.push({ depth: lawn, cols: [{ name: 'BACK LAWN', type: 'open', width: W }] });
+  floors.push({ name: 'Ground floor', rows: g });
+
+  // Upper floors
+  let idx = groundBeds + 1;
+  for (let i = 1; i < F; i++) {
+    const n = dist[i];
+    const nf = Math.min(n, capU), nb = Math.min(n - nf, capU);
+    const lounge = 'FAMILY LOUNGE';
+    const rows = [];
+    rows.push(nf ? bedRow(nf, W, lounge, idx, front) : { depth: front, cols: [{ name: 'FRONT TERRACE', type: 'terrace', width: W, door: lounge }] });
+    idx += nf;
+    rows.push({ depth: mid, cols: [
+      { name: 'STAIR', type: 'stair', width: stairW, door: lounge },
+      { name: lounge, type: 'lounge', width: W - stairW - well, door: 'STAIR' },
+      { name: 'LIGHT WELL', type: 'open', width: well },
+    ] });
+    if (nb) {
+      const r = bedRow(nb, nb === capU ? W : nb * (BED + BATH), lounge, idx, back);
+      if (nb < capU) r.cols.push({ name: 'BACK TERRACE', type: 'terrace', width: W - nb * (BED + BATH), door: lounge });
+      rows.push(r);
+    } else rows.push({ depth: back, cols: [{ name: 'KITCHENETTE', type: 'kitchen', width: kitchenW, door: lounge }, { name: 'BACK TERRACE', type: 'terrace', width: W - kitchenW, door: lounge }] });
+    idx += nb;
+    floors.push({ name: ['Ground floor', 'First floor', 'Second floor'][i], rows });
+  }
+
+  const script = { plot: { width: W, depth: D }, floors };
+  if (variant === 'B') script.floors.forEach((f) => f.rows.forEach((r) => r.cols.reverse()));
+  return script;
+}
