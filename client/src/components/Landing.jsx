@@ -302,9 +302,9 @@ export default function Landing({ onStart, onLogin, health }) {
         <div className="mx-auto grid max-w-6xl items-center gap-7 px-4 pt-8 pb-10 sm:px-5 lg:grid-cols-[1.02fr_1fr] lg:gap-10 lg:pt-16 lg:pb-20">
           <div>
             <h1 className="hero-title text-[clamp(2.3rem,5.6vw,4.05rem)] leading-[1.02] font-extrabold tracking-[-0.035em]">
-              <span className="hero-line"><span>Design</span></span>
-              <span className="hero-line"><span className="text-brick">buildings you can</span></span>
-              <span className="hero-line"><span>actually build.</span></span>
+              <span className="hero-line"><span>Plan your build</span></span>
+              <span className="hero-line"><span className="text-brick">before the first</span></span>
+              <span className="hero-line"><span>brick is laid.</span></span>
             </h1>
 
             <p className="hero-fade mt-5 max-w-md text-base leading-relaxed text-muted" data-d="1">
