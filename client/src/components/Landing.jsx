@@ -38,7 +38,7 @@ const PAINS = [
   ['1–3 weeks', 'to get a first concept'],
   ['Slow revisions', 'every change = another round trip'],
   ['Unreadable sketches', 'buyers can’t picture 2D lines'],
-  ['Unbuildable AI', 'doors in walls, dark rooms'],
+  ['Costly, unbuildable AI', 'other AI tools burn tokens & draw doors in walls'],
 ];
 
 const PAYS = [
