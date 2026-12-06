@@ -44,7 +44,7 @@ const PAINS = [
 const PAYS = [
   ['Days saved per house', 'Three checked concepts in ~1 minute.'],
   ['Close in one sitting', 'Show 2D, 3D & cost live at the first meeting.'],
-  ['Free live revisions', 'Edit rooms in plain words with zero wait.'],
+  ['10× lower operating cost', 'Zero-AI geometry engine checks & edits locally.'],
   ['CAD-ready export', 'DXF, PDF, SVG & OBJ for authority sign-off.'],
 ];
 
@@ -420,13 +420,13 @@ export default function Landing({ onStart, onLogin, health }) {
 
           <div className="vs-grid mt-8">
             <div className="vs-card vs-bad" data-reveal>
-              <h3 className="text-xl font-extrabold">Sketch, chat or AI image</h3>
+              <h3 className="text-xl font-extrabold">Other AI tools &amp; draftsmen</h3>
               <div className="mt-3">
-                {[['1–3 weeks per revision'],
-                  ['AI images draw unbuildable houses'],
-                  ['Doors in walls, windowless rooms'],
-                  ['2D, elevation & 3D out of sync'],
-                  ['No cost estimate or CAD file']].map(([t]) => (
+                {[['1–3 weeks per revision by hand'],
+                  ['Heavy AI tools burn tokens on every retry'],
+                  ['High total cost of operation & per-edit fees'],
+                  ['Doors in walls, dark rooms, out-of-sync 3D'],
+                  ['No Pakistani marla rules or CAD file']].map(([t]) => (
                   <div className="vs-row" key={t}><span className="mark no">✕</span><span className="strike">{t}</span></div>
                 ))}
               </div>
@@ -436,10 +436,10 @@ export default function Landing({ onStart, onLogin, health }) {
               <h3 className="text-xl font-extrabold">With Pakland.ai</h3>
               <div className="mt-3">
                 {[['3 checked concepts in ~1 minute'],
-                  ['AI writes script · code checks physics'],
-                  ['Every door, window & stair verified'],
-                  ['2D, 3D, elevation & cost from 1 model'],
-                  ['DXF, PDF, SVG, OBJ & PKR cost']].map(([t]) => (
+                  ['Geometry engine cuts total cost of operation 10×'],
+                  ['Code auto-fixes & simple edits run at 0 AI tokens'],
+                  ['2D, 3D, elevation & PKR cost from 1 model'],
+                  ['Built for Pakistani plots + DXF/PDF/OBJ export']].map(([t]) => (
                   <div className="vs-row" key={t}><span className="mark yes">✓</span><span className="text-white/85">{t}</span></div>
                 ))}
               </div>
