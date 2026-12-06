@@ -6,6 +6,7 @@ import { parseBrief, plotFor } from '../../shared/brief.js';
 import { programFor, isCommercial, detectAuthority, KB } from '../../shared/knowledge.js';
 import { normType } from '../../shared/engine.js';
 import { feasibility } from '../../shared/feasibility.js';
+import { applyKnowledge } from './designer.js';
 
 const FACADES = ['modern', 'spanish', 'brick', 'jaali', 'classic', 'glass', 'cad'];
 
@@ -111,7 +112,7 @@ function fallbackTurn(history, collected) {
 // Feasibility of what is collected so far, as text for the prompt and items for the UI.
 export function feasOf(c = {}) {
   if (!c.plot || !(c.plot.marla || c.plot.width)) return [];
-  try { return feasibility(buildReq(c).req).items; } catch { return []; }
+  try { const b = buildReq(c); return feasibility(applyKnowledge(b.brief, b.req).req).items; } catch { return []; }
 }
 const feasText = (items) => items.length ? items.map((i) => `${i.level === 'block' ? 'NOT POSSIBLE' : 'NOTE'} (${i.rule}): ${i.msg} Fix: ${i.fix}`).join('\n') : 'Everything asked so far is possible.';
 

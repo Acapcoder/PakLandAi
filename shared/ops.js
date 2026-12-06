@@ -4,9 +4,17 @@ import { layout, normType, MIN } from './engine.js';
 const up = (s) => String(s || '').toUpperCase().trim();
 const r2 = (v) => Math.round(v * 2) / 2;
 
+// A basement drafted as a floor (named "Basement" or holding basement rooms) moves to script.basement.
+export function liftBasement(s) {
+  const bi = (s.floors || []).findIndex((f) => /basement|tehkhana/i.test(f.name || '') || (f.rows || []).some((r) => (r.cols || []).some((c) => /BASEMENT/i.test(c.name || ''))));
+  if (bi >= 0 && s.floors.length > 1) { const [b] = s.floors.splice(bi, 1); if (!s.basement?.rows?.length) s.basement = { rows: b.rows || [] }; }
+  return s;
+}
+
 // Rewrites widths and depths in real feet (half-foot steps) so edits are predictable.
 export function normalize(script) {
   const s = structuredClone(script);
+  liftBasement(s);
   const L = layout(s);
   s.floors.forEach((f, fi) => {
     f.rows = (f.rows || []).filter((r) => +r.depth > 0 && (r.cols || []).length);

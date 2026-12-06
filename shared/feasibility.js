@@ -29,6 +29,9 @@ export function feasibility(req = {}) {
     if (marla < b.params.minMarla) items.push({ level: 'block', key: 'basement', msg: `Societies do not approve a basement on ${marla} marla: digging next to attached neighbours undermines their foundations. Basements are allowed from ${b.params.minMarla} marla.`, fix: 'Use an extra floor or a store on the roof instead.', rule: b.title });
   }
 
+  // A car porch needs 16 ft, the stair band 12 ft and the back rooms at least 10 ft of buildable depth.
+  if (req.kind !== 'commercial' && req.porch !== false && D < 38) items.push({ level: 'block', key: 'porch', msg: `After setbacks the buildable depth is only ${Math.round(D)} ft; a car porch (16 ft) + stair (12 ft) + rooms behind (10 ft) need 38 ft.`, fix: 'Park on the street or in front of the gate and use the front for an entrance lobby; or ask for a smaller front setback (corner plots often get one).', rule: KB.find((e) => /porch/i.test(e.title))?.title || 'Car porch and gate' });
+
   const perFloor = W * D * cap.efficiency;
   if (req.kind === 'commercial') {
     const need = (req.program || []).reduce((s, p) => s + (MIN[normType(p.type, p.name)]?.[1] || 100) * (+p.count || 1), 0) * cap.circulation;

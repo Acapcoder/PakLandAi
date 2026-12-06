@@ -96,7 +96,9 @@ export function templateScript(req, variant = 'A') {
   let lawn = D - front - back - mid;
   // A pool needs about 12 ft of open lawn: take it from the back and middle bands down to their minimums.
   if (req.pool) { while (lawn < 12 && (back > 11 || mid > 12 || front > minFront)) { if (back > 11) back -= 0.5; else if (mid > 12) mid -= 0.5; else front -= 0.5; lawn += 0.5; } }
-  if (lawn < 6) { mid += lawn; lawn = 0; }
+  // Very short envelopes: never squeeze the 12 ft stair band; take the shortfall from the back (≥9) then the front (≥14).
+  while (lawn < 0 && (back > 9 || front > 14)) { if (back > 9) back -= 0.5; else front -= 0.5; lawn += 0.5; }
+  if (lawn < 6) { mid += Math.max(0, lawn); lawn = 0; }
   const stairW = W >= 30 ? 8 : 7, well = 5, kitchenW = 10;
   const porch = req.porch !== false && W >= 25;
 
@@ -170,7 +172,7 @@ export function templateScript(req, variant = 'A') {
       const r = bedRow(nb, nb === capU ? W : nb * (BED + BATH), lounge, idx, back);
       if (nb < capU) r.cols.push({ name: 'BACK TERRACE', type: 'terrace', width: W - nb * (BED + BATH), door: lounge });
       rows.push(r);
-    } else rows.push({ depth: back, cols: [{ name: 'KITCHENETTE', type: 'kitchen', width: kitchenW, door: lounge }, { name: 'BACK TERRACE', type: 'terrace', width: W - kitchenW, door: lounge }] });
+    } else rows.push({ depth: back, cols: [{ name: 'KITCHENETTE', type: 'kitchen', width: Math.min(W - 6, stairW + kitchenW), door: lounge }, { name: 'BACK TERRACE', type: 'terrace', width: W - Math.min(W - 6, stairW + kitchenW), door: lounge }] }); // kitchenette spans past the stair so it shares a wall with the lounge
     idx += nb;
     floors.push({ name: ['Ground floor', 'First floor', 'Second floor'][i], rows });
   }
