@@ -74,7 +74,7 @@ app.post('/api/generate', auth, async (req, res) => {
 
 // Interview agent: one guided question per call.
 app.post('/api/interview', auth, wrap(async (req, res) => {
-  const out = await interviewTurn(Array.isArray(req.body.history) ? req.body.history : [], req.body.collected || {});
+  const out = await interviewTurn(Array.isArray(req.body.history) ? req.body.history : [], req.body.collected || {}, String(req.body.lang || ''));
   const built = buildReq(out.collected);
   res.json({ ...out, req: built.req, brief: built.brief, feasibility: out.feasibility || [] });
 }));

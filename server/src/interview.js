@@ -18,16 +18,24 @@ export function detectLang(text = '') {
   const hits = (t.match(ROMAN) || []).filter((w) => !/^(marla|kanal|do)$/i.test(w)).length;
   return hits >= 1 ? 'roman' : 'en';
 }
+export const LANGS = ['en', 'roman', 'ur'];
 const LANG_RULE = {
-  en: 'The client writes in ENGLISH. "question" in English; "question_ur" is the same question in Roman Urdu. Options in English.',
-  roman: 'The client writes in ROMAN URDU. Reply in Roman Urdu: "question" in Roman Urdu (Latin letters, e.g. "Aap ka plot kis society mein hai?"); "question_ur" is a short English translation. Options in Roman Urdu (keep words like DHA, marla, sliding gate as people say them).',
-  ur: 'The client writes in URDU SCRIPT. Reply in Urdu script: "question" in اردو (e.g. "آپ کا پلاٹ کس سوسائٹی میں ہے؟"); "question_ur" is a short English translation. Options in Urdu script (names like DHA may stay in Latin letters).',
+  en: 'The client chose ENGLISH for this interview. Write "question" and every option ONLY in English.',
+  roman: 'The client chose ROMAN URDU for this interview. Write "question" and every option ONLY in Roman Urdu (Urdu in Latin letters, e.g. "Aap ka plot DHA ke kis phase mein hai?"). No English sentences.',
+  ur: 'The client chose URDU (اردو script) for this interview. Write "question" and every option ONLY in Urdu script (e.g. "آپ کا پلاٹ ڈی ایچ اے کے کس فیز میں ہے؟"). No English or Roman Urdu sentences.',
 };
+const LANG_COMMON = ' Keep this language for the whole interview even if the client answers in another one. Never add a translation and never repeat the question in a second language: "question_ur" must be "". Proper nouns and words Pakistanis normally say in English (DHA, LDA, marla, kanal, car porch, lounge, basement) are fine.';
 
 const SYSTEM = `You are "Pakland Architect", a friendly senior architect in Pakistan running a client intake interview before designing a building.
-Speak like a Pakistani architect: warm, short, practical. ALWAYS reply in the language the client is using (the LANGUAGE line in each prompt says which): "question" is in that language and "question_ur" carries a short translation as described there. If the client switches language, switch with them.
+Speak like a Pakistani architect: warm, short, practical. Use ONLY the language in the LANGUAGE line of each prompt, for the question and every option; never add a translation.
 The client may answer in English, Urdu script (اردو) or Roman Urdu ("do manzil", "teen kamre", "10 marla DHA mein", "gate sliding chahiye"). Understand all of them.
-Ask ONE question per turn, in a sensible order, skipping anything already known or clearly implied. Offer 2-6 short tappable "options" (English, may include Roman Urdu in brackets).
+Ask ONE question per turn, in a sensible order, skipping anything already known or clearly implied. Offer 2-6 short tappable "options" in the interview language.
+QUESTION QUALITY (most important):
+- Ask like a real architect who has listened: build each question on what THIS client already said (their plot, society, floors, family) and on the knowledge base. Example: "10 marla DHA mein front par 15 ft chorna hota hai, is liye car porch aur drawing room aage aayenge. Bedrooms kitne chahiye, sab attached bath ke saath?"
+- When it helps, give the reason in one short clause (a bylaw, the plot size, a practical trade-off). Keep the question to 1-2 sentences.
+- Options must be concrete and tailored to what is known (e.g. 5 marla double storey: "3 bedrooms", "4 bedrooms"; 1 kanal: "5 bedrooms", "6 bedrooms"; a DHA plot: wall heights DHA allows). No filler options like "Other", "Not sure" or "Yes"/"No" unless the question is truly yes/no.
+- Never ask something already known or clearly implied, and never ask generic questions like "Any special requirements?" or "Anything else?". Ask a concrete one instead, e.g. "Will elderly parents live with you? Then one bedroom should be on the ground floor."
+- Combine small related items naturally (bedrooms with attached baths; wall height with gate type).
 Topics to cover (adapt to the building type):
 1. building type (house, or commercial/institutional: hospital, clinic, nursing school, school, gym, office, ...)
 1b. HOUSE on 10 marla or more: ask whether they want a basement or a swimming pool (optional extras).
@@ -41,7 +49,7 @@ Topics to cover (adapt to the building type):
 8. budget range in PKR (optional) and any special needs (elderly parents, wheelchair access, Vastu/qibla, solar)
 Stop after about 7-9 questions, or earlier if the client says "bas", "enough", "generate", "design karo".
 Always return JSON exactly in this shape:
-{"done": false, "question": "...", "question_ur": "...", "options": ["..."], "allow_text": true, "field": "<topic key>",
+{"done": false, "question": "...", "question_ur": "", "options": ["..."], "allow_text": true, "field": "<topic key>",
  "collected": {"kind": "house"|"commercial", "building": "", "city": "", "society": "", "corner": false,
    "plot": {"marla": 0, "width": 0, "depth": 0}, "floors": 0,
    "bedrooms": 0, "attachedBaths": true, "drawing": true, "porch": true, "basement": false, "pool": false, "extras": [],
@@ -58,15 +66,15 @@ When done, set "done": true, "question" to a short closing line, and fill "summa
 
 // Fallback when Gemini is unavailable: a fixed order of topics. Labelled as such in the UI.
 const FALLBACK = [
-  { field: 'building', question: 'What are you building?', question_ur: 'Aap kya banana chahte hain?', options: ['House (ghar)', 'Hospital', 'Clinic', 'Nursing school', 'School', 'Gym', 'Office'] },
-  { field: 'city', question: 'Which city and society is the plot in?', question_ur: 'Plot kis sheher aur society mein hai?', options: ['DHA Lahore', 'Bahria Town', 'LDA Lahore', 'Islamabad (CDA)', 'Karachi (SBCA)', 'Other'] },
-  { field: 'plot', question: 'How big is the plot?', question_ur: 'Plot kitna bara hai?', options: ['5 marla', '7 marla', '10 marla', '1 kanal', '2 kanal', '40 x 80 ft'] },
-  { field: 'floors', question: 'How many floors?', question_ur: 'Kitni manzilen?', options: ['Single storey (aik manzil)', 'Double storey (do manzil)', 'Three floors (teen manzil)'] },
-  { field: 'rooms', question: 'How many bedrooms, and do you want attached baths?', question_ur: 'Kitne bedroom chahiye, aur attached bath?', options: ['3 bedrooms attached baths', '4 bedrooms attached baths', '5 bedrooms attached baths'], house: true },
-  { field: 'extras', question: 'Anything else: drawing room, car porch, servant quarter, prayer room?', question_ur: 'Aur kuch: drawing room, car porch, servant quarter, namaz ka kamra?', options: ['Drawing room + car porch', 'Car porch only', 'Servant quarter', 'Prayer room', 'Basement', 'Swimming pool', 'No extras'], house: true },
-  { field: 'program', question: 'Confirm the room programme (counts of main rooms).', question_ur: 'Kamron ki tadaad confirm karein.', options: ['Use recommended programme', 'Smaller version', 'Larger version'], commercial: true },
-  { field: 'boundary', question: 'Boundary wall and gate?', question_ur: 'Boundary wall aur gate kaisa ho?', options: ['7 ft wall, sliding gate', '5 ft wall with grille, swing gate', 'Wall + guard room', 'No boundary wall'] },
-  { field: 'facade', question: 'Which front elevation style do you like?', question_ur: 'Front elevation ka kaunsa style pasand hai?', options: ['Modern', 'Spanish', 'Brick', 'Jaali', 'Classic', 'Glass'] },
+  { field: 'building', question: 'What are you building?', question_ur: 'Aap kya banana chahte hain?', options: ['House (ghar)', 'Hospital', 'Clinic', 'Nursing school', 'School', 'Gym', 'Office'], options_roman: ['Ghar','Hospital','Clinic','Nursing school','School','Gym','Office'], options_ur: ['گھر','ہسپتال','کلینک','نرسنگ اسکول','اسکول','جم','دفتر'] },
+  { field: 'city', question: 'Which city and society is the plot in?', question_ur: 'Plot kis sheher aur society mein hai?', options: ['DHA Lahore', 'Bahria Town', 'LDA Lahore', 'Islamabad (CDA)', 'Karachi (SBCA)', 'Other'], options_roman: ['DHA Lahore','Bahria Town','LDA Lahore','Islamabad (CDA)','Karachi (SBCA)','Koi aur'], options_ur: ['DHA لاہور','بحریہ ٹاؤن','LDA لاہور','اسلام آباد (CDA)','کراچی (SBCA)','کوئی اور'] },
+  { field: 'plot', question: 'How big is the plot?', question_ur: 'Plot kitna bara hai?', options: ['5 marla', '7 marla', '10 marla', '1 kanal', '2 kanal', '40 x 80 ft'], options_roman: ['5 marla','7 marla','10 marla','1 kanal','2 kanal','40 x 80 ft'], options_ur: ['5 مرلہ','7 مرلہ','10 مرلہ','1 کنال','2 کنال','40 x 80 فٹ'] },
+  { field: 'floors', question: 'How many floors?', question_ur: 'Kitni manzilen?', options: ['Single storey (aik manzil)', 'Double storey (do manzil)', 'Three floors (teen manzil)'], options_roman: ['Aik manzil','Do manzil','Teen manzil'], options_ur: ['ایک منزل','دو منزل','تین منزل'] },
+  { field: 'rooms', question: 'How many bedrooms, and do you want attached baths?', question_ur: 'Kitne bedroom chahiye, aur attached bath?', options: ['3 bedrooms attached baths', '4 bedrooms attached baths', '5 bedrooms attached baths'], options_roman: ['3 bedroom, attached bath','4 bedroom, attached bath','5 bedroom, attached bath'], options_ur: ['3 بیڈروم، اٹیچ باتھ','4 بیڈروم، اٹیچ باتھ','5 بیڈروم، اٹیچ باتھ'], house: true },
+  { field: 'extras', question: 'Anything else: drawing room, car porch, servant quarter, prayer room?', question_ur: 'Aur kuch: drawing room, car porch, servant quarter, namaz ka kamra?', options: ['Drawing room + car porch', 'Car porch only', 'Servant quarter', 'Prayer room', 'Basement', 'Swimming pool', 'No extras'], options_roman: ['Drawing room aur car porch','Sirf car porch','Servant quarter','Namaz ka kamra','Basement','Swimming pool','Kuch nahi'], options_ur: ['ڈرائنگ روم اور کار پورچ','صرف کار پورچ','سرونٹ کوارٹر','نماز کا کمرہ','بیسمنٹ','سوئمنگ پول','کچھ نہیں'], house: true },
+  { field: 'program', question: 'Confirm the room programme (counts of main rooms).', question_ur: 'Kamron ki tadaad confirm karein.', options: ['Use recommended programme', 'Smaller version', 'Larger version'], options_roman: ['Recommended programme theek hai','Chota version','Bara version'], options_ur: ['تجویز کردہ پروگرام ٹھیک ہے','چھوٹا ورژن','بڑا ورژن'], commercial: true },
+  { field: 'boundary', question: 'Boundary wall and gate?', question_ur: 'Boundary wall aur gate kaisa ho?', options: ['7 ft wall, sliding gate', '5 ft wall with grille, swing gate', 'Wall + guard room', 'No boundary wall'], options_roman: ['7 ft deewar, sliding gate','5 ft deewar grille ke saath, swing gate','Deewar aur guard room','Boundary wall nahi chahiye'], options_ur: ['7 فٹ دیوار، سلائیڈنگ گیٹ','5 فٹ دیوار جنگلے کے ساتھ، کھلنے والا گیٹ','دیوار اور گارڈ روم','باؤنڈری وال نہیں چاہیے'] },
+  { field: 'facade', question: 'Which front elevation style do you like?', question_ur: 'Front elevation ka kaunsa style pasand hai?', options: ['Modern', 'Spanish', 'Brick', 'Jaali', 'Classic', 'Glass'], options_roman: ['Modern','Spanish','Brick','Jaali','Classic','Glass'], options_ur: ['ماڈرن','اسپینش','اینٹوں والا','جالی','کلاسک','شیشے والا'] },
 ];
 
 function fallbackParse(field, answer, c) {
@@ -74,15 +82,15 @@ function fallbackParse(field, answer, c) {
   const t = a.toLowerCase();
   const pb = parseBrief(a);
   if (field === 'building') {
-    if (isCommercial(a)) { c.kind = 'commercial'; c.building = programFor(a)?.params.building || a; } else { c.kind = 'house'; c.building = 'House'; }
+    if (isCommercial(a) || /ہسپتال|کلینک|نرسنگ|اسکول|جم|دفتر/.test(a)) { c.kind = 'commercial'; c.building = programFor(a)?.params.building || ({ 'ہسپتال': 'Hospital', 'کلینک': 'Clinic', 'نرسنگ اسکول': 'Nursing school', 'اسکول': 'School', 'جم': 'Gym', 'دفتر': 'Office' })[a.trim()] || a; } else { c.kind = 'house'; c.building = 'House'; }
   } else if (field === 'city') { c.society = a; c.city = a; }
   else if (field === 'plot') { const m = a.match(/(\d+)\s*[x×*]\s*(\d+)/); if (m) c.plot = { width: +m[1], depth: +m[2] }; else c.plot = { marla: pb.marla }; }
-  else if (field === 'floors') c.floors = /three|teen|3/.test(t) ? 3 : /single|aik|ek|one|1/.test(t) ? 1 : pb.floors || 2;
+  else if (field === 'floors') c.floors = /three|teen|3|تین/.test(t) ? 3 : /single|aik|ek|one|1|ایک/.test(t) ? 1 : pb.floors || 2;
   else if (field === 'rooms') { c.bedrooms = pb.bedrooms; c.attachedBaths = !/no attach|without/.test(t); }
-  else if (field === 'extras') { c.drawing = /drawing/.test(t); c.porch = /porch/.test(t) || c.porch; c.extras = pb.extras; c.basement = !!pb.basement; c.pool = !!pb.pool; }
+  else if (field === 'extras') { c.drawing = /drawing|ڈرائنگ/.test(t); c.porch = /porch|پورچ/.test(t) || c.porch; c.extras = pb.extras; c.basement = !!pb.basement; c.pool = !!pb.pool; }
   else if (field === 'program') { const p = programFor(c.building)?.params.program || []; const k = /small/.test(t) ? 0.6 : /large/.test(t) ? 1.5 : 1; c.program = p.map((x) => ({ ...x, count: Math.max(1, Math.round(x.count * k)) })); }
-  else if (field === 'boundary') c.boundary = { wall: !/no boundary/.test(t), height: /5 ft/.test(t) ? 5 : 7, gate: /swing/.test(t) ? 'swing' : 'sliding', guardRoom: /guard/.test(t) };
-  else if (field === 'facade') c.facade = FACADES.find((f) => t.includes(f)) || 'modern';
+  else if (field === 'boundary') c.boundary = { wall: !/no boundary|wall nahi|وال نہیں/.test(t), height: /5 ft|5 فٹ/.test(t) ? 5 : 7, gate: /swing|کھلنے/.test(t) ? 'swing' : 'sliding', guardRoom: /guard|گارڈ/.test(t) };
+  else if (field === 'facade') c.facade = FACADES.find((f) => t.includes(f)) || ({ 'اسپینش': 'spanish', 'اینٹوں والا': 'brick', 'جالی': 'jaali', 'کلاسک': 'classic', 'شیشے والا': 'glass' })[a.trim()] || 'modern';
   return c;
 }
 
@@ -93,16 +101,16 @@ const URDU = {
   done: 'شکریہ! خلاصہ دیکھ کر Generate دبائیں۔',
 };
 function inLang(q, lang, field) {
-  if (lang === 'roman') return { ...q, question: q.question_ur, question_ur: q.question };
-  if (lang === 'ur') return { ...q, question: URDU[field] || q.question, question_ur: q.question };
-  return q;
+  if (lang === 'roman') return { ...q, question: q.question_ur, question_ur: '', options: q.options_roman || q.options };
+  if (lang === 'ur') return { ...q, question: URDU[field] || q.question, question_ur: '', options: q.options_ur || q.options };
+  return { ...q, question_ur: '' };
 }
 
-function fallbackTurn(history, collected) {
+function fallbackTurn(history, collected, fixed = '') {
   const c = { ...collected };
   const last = history[history.length - 1];
   if (last?.role === 'user' && last.field) fallbackParse(last.field, last.text, c);
-  const lang = last?.role === 'user' ? detectLang(last.text) : 'en';
+  const lang = fixed || (last?.role === 'user' ? detectLang(last.text) : 'en');
   const asked = new Set(history.filter((h) => h.role === 'assistant').map((h) => h.field));
   const next = FALLBACK.find((q) => !asked.has(q.field) && !(q.house && c.kind === 'commercial') && !(q.commercial && c.kind !== 'commercial'));
   if (!next) return { done: true, ...inLang({ question: 'Shukriya! I have what I need. Review the summary and press Generate.', question_ur: 'Shukriya! Summary dekh kar Generate dabayein.' }, lang, 'done'), options: [], allow_text: false, field: 'done', collected: c, summary: briefFrom(c), source: 'fallback', lang, feasibility: feasOf(c) };
@@ -127,19 +135,20 @@ function kbContext(collected, lastAnswer) {
   ].filter(Boolean).join('\n');
 }
 
-export async function interviewTurn(history = [], collected = {}) {
+export async function interviewTurn(history = [], collected = {}, chosen = '') {
   history = history.slice(-30);
-  if (!aiEnabled()) return fallbackTurn(history, collected);
+  const fixed = LANGS.includes(chosen) ? chosen : '';
+  if (!aiEnabled()) return fallbackTurn(history, collected, fixed);
   const last = history.filter((h) => h.role === 'user').pop()?.text || '';
   const transcript = history.map((h) => `${h.role === 'user' ? 'CLIENT' : 'ARCHITECT'}: ${h.text}`).join('\n');
-  const lang = last ? detectLang(last) : 'en';
-  const prompt = `LANGUAGE: ${LANG_RULE[lang]}\n\nKNOWLEDGE BASE CONTEXT:\n${kbContext(collected, last) || '(nothing specific yet)'}\n\nFEASIBILITY CHECK (architect's rules, computed from the plot and bylaws):\n${feasText(feasOf(collected))}\n\nCOLLECTED SO FAR:\n${JSON.stringify(collected)}\n\nINTERVIEW SO FAR:\n${transcript || '(start the interview: greet in one short line and ask the first question)'}\n\nQuestions asked so far: ${history.filter((h) => h.role === 'assistant').length}. Return the next turn as JSON.`;
+  const lang = fixed || (last ? detectLang(last) : 'en');
+  const prompt = `LANGUAGE: ${LANG_RULE[lang]}${LANG_COMMON}\n\nKNOWLEDGE BASE CONTEXT:\n${kbContext(collected, last) || '(nothing specific yet)'}\n\nFEASIBILITY CHECK (architect's rules, computed from the plot and bylaws):\n${feasText(feasOf(collected))}\n\nCOLLECTED SO FAR:\n${JSON.stringify(collected)}\n\nINTERVIEW SO FAR:\n${transcript || '(start the interview: greet in one short line and ask the first question)'}\n\nQuestions asked so far: ${history.filter((h) => h.role === 'assistant').length}. Return the next turn as JSON.`;
   try {
     const r = await askJson(SYSTEM, prompt, { temperature: 0.5 });
     const c = merge(collected, r.collected || {});
-    return { done: !!r.done, question: String(r.question || ''), question_ur: String(r.question_ur || ''), options: (r.options || []).slice(0, 6).map(String), allow_text: r.allow_text !== false, field: String(r.field || ''), collected: c, summary: r.summary || briefFrom(c), source: 'ai', lang, feasibility: feasOf(c) };
+    return { done: !!r.done, question: String(r.question || ''), question_ur: '', options: (r.options || []).slice(0, 6).map(String), allow_text: r.allow_text !== false, field: String(r.field || ''), collected: c, summary: r.summary || briefFrom(c), source: 'ai', lang, feasibility: feasOf(c) };
   } catch (e) {
-    const out = fallbackTurn(history, collected);
+    const out = fallbackTurn(history, collected, fixed);
     out.note = `AI unavailable (${String(e.message).slice(0, 60)}), using the fixed questionnaire.`;
     return out;
   }
@@ -157,6 +166,7 @@ function merge(a, b) {
 
 // English brief from the structured answers: used for retrieval, logs and the AI designer.
 export function briefFrom(c = {}) {
+  if (!c.kind && !c.plot && !c.floors && !c.bedrooms && !c.building) return '';
   const plot = c.plot?.width && c.plot?.depth ? `${c.plot.width} x ${c.plot.depth} ft plot` : c.plot?.marla ? `${c.plot.marla} marla plot` : '';
   const where = [c.society, c.city].filter(Boolean).join(' ');
   if (c.kind === 'commercial') {

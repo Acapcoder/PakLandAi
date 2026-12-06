@@ -1,6 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 
+// The client picks the interview language once; every question and option stays in it.
+const LANG_KEY = 'pakland.lang';
+const NASTALIQ = { fontFamily: '"Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Segoe UI", Tahoma, sans-serif' };
+const UI = {
+  en: { thinking: 'Pakland Architect is thinking…', placeholder: 'Type your answer…', send: 'Send', tip: 'Tip: shift-click to pick several options.', skip: 'Skip the rest and design', skipMsg: 'That is enough, please design it now.', change: 'Change language' },
+  roman: { thinking: 'Pakland Architect soch rahe hain…', placeholder: 'Apna jawab likhein…', send: 'Bhejein', tip: 'Kai options chunne ke liye shift dabakar click karein.', skip: 'Baqi chhor dein, design karein', skipMsg: 'Bas itna kaafi hai, ab design kar dein.', change: 'Zaban badlein' },
+  ur: { thinking: 'پاک لینڈ آرکیٹیکٹ سوچ رہے ہیں…', placeholder: 'اپنا جواب لکھیں…', send: 'بھیجیں', tip: 'کئی آپشن چننے کے لیے شفٹ دبا کر کلک کریں۔', skip: 'باقی چھوڑیں، ڈیزائن کریں', skipMsg: 'بس اتنا کافی ہے، اب ڈیزائن کر دیں۔', change: 'زبان بدلیں' },
+};
+const CHOICES = [
+  { id: 'en', label: 'English', hint: 'Questions in English' },
+  { id: 'roman', label: 'Roman Urdu', hint: 'Sawal Roman Urdu mein' },
+  { id: 'ur', label: 'اردو', hint: 'سوالات اردو میں', urdu: true },
+];
+
 // Guided intake: the interview agent asks one question at a time (English + Roman Urdu),
 // understands English, اردو and Roman Urdu answers, and fills a structured spec the designer uses.
 export default function Interview({ onGenerate, busy }) {
@@ -13,18 +27,21 @@ export default function Interview({ onGenerate, busy }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [picked, setPicked] = useState([]);
+  const [lang, setLang] = useState(() => { try { return sessionStorage.getItem(LANG_KEY) || ''; } catch { return ''; } });
+  const t = UI[lang] || UI.en;
+  const urdu = lang === 'ur';
   const endRef = useRef(null);
 
-  const ask = async (hist, col) => {
+  const ask = async (hist, col, l = lang) => {
     setLoading(true);
     setError('');
     try {
-      const r = await api('/api/interview', { method: 'POST', body: { history: hist.map(({ role, text: t, field }) => ({ role, text: t, field })), collected: col } });
+      const r = await api('/api/interview', { method: 'POST', body: { history: hist.map(({ role, text: x, field }) => ({ role, text: x, field })), collected: col, lang: l } });
       setTurn(r);
       setCollected(r.collected || {});
       setReq(r.req);
       setBrief(r.brief);
-      setHistory([...hist, { role: 'assistant', text: r.question, ur: r.question_ur, field: r.field, note: r.note, source: r.source, lang: r.lang }]);
+      setHistory([...hist, { role: 'assistant', text: r.question, field: r.field, note: r.note, source: r.source }]);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -32,7 +49,8 @@ export default function Interview({ onGenerate, busy }) {
     }
   };
 
-  useEffect(() => { ask([], {}); }, []);
+  useEffect(() => { if (lang) ask([], {}, lang); }, []);
+  const choose = (l) => { try { sessionStorage.setItem(LANG_KEY, l); } catch {} setLang(l); setHistory([]); setCollected({}); setReq(null); setTurn(null); setBrief(''); ask([], {}, l); };
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [history.length, loading]);
 
   const answer = (a) => {
@@ -44,7 +62,8 @@ export default function Interview({ onGenerate, busy }) {
     setPicked([]);
     ask(hist, collected);
   };
-  const restart = () => { setHistory([]); setCollected({}); setReq(null); setTurn(null); ask([], {}); };
+  const restart = () => { setHistory([]); setCollected({}); setReq(null); setTurn(null); setBrief(''); ask([], {}); };
+  const changeLang = () => { try { sessionStorage.removeItem(LANG_KEY); } catch {} setLang(''); setHistory([]); setCollected({}); setReq(null); setTurn(null); setBrief(''); };
 
   const steps = history.filter((h) => h.role === 'assistant').length;
   const done = turn?.done;
@@ -59,43 +78,59 @@ export default function Interview({ onGenerate, busy }) {
           </div>
           <div className="flex items-center gap-3 text-xs text-muted">
             <span>Question {Math.max(1, steps)}{done ? ' · done' : ''}</span>
-            <button className="underline hover:text-ink" onClick={restart} disabled={loading}>Start over</button>
+            {lang && <button className="underline hover:text-ink" onClick={changeLang} disabled={loading}>{t.change}</button>}
+            <button className="underline hover:text-ink" onClick={restart} disabled={loading || !lang}>Start over</button>
           </div>
         </div>
-        <ol className="flex-1 space-y-3 overflow-y-auto p-4" style={{ maxHeight: 520 }}>
+        {!lang && (
+          <div className="flex flex-1 flex-col items-center justify-center gap-5 p-8 text-center">
+            <div>
+              <p className="text-lg font-semibold">Which language should we talk in?</p>
+              <p className="mt-1 text-sm text-muted">Aap kis zaban mein baat karna chahenge? · <span dir="rtl" style={NASTALIQ}>آپ کس زبان میں بات کرنا چاہیں گے؟</span></p>
+            </div>
+            <div className="grid w-full max-w-lg gap-3 sm:grid-cols-3">
+              {CHOICES.map((c) => (
+                <button key={c.id} onClick={() => choose(c.id)} className="rounded-xl border border-line bg-panel px-4 py-4 transition hover:border-ink hover:shadow-sm">
+                  <div className={c.urdu ? 'text-xl font-semibold' : 'text-base font-semibold'} style={c.urdu ? NASTALIQ : undefined}>{c.label}</div>
+                  <div className="mt-1 text-xs text-muted" dir="auto" style={c.urdu ? NASTALIQ : undefined}>{c.hint}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {lang && <ol className="flex-1 space-y-3 overflow-y-auto p-4" style={{ maxHeight: 520 }}>
           {history.map((h, i) => h.role === 'assistant' ? (
             <li key={i} className="max-w-[85%]">
               <div className="rounded-2xl rounded-tl-sm bg-paper px-4 py-2.5">
-                <div dir="auto" className={h.lang === 'ur' ? 'text-lg font-medium leading-loose' : 'text-[15px] font-medium'} style={h.lang === 'ur' ? { fontFamily: '"Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Segoe UI", Tahoma, sans-serif' } : undefined}>{h.text}</div>
-                {h.ur && <div dir="auto" className="mt-1 text-sm text-muted italic">{h.ur}</div>}
+                <div dir="auto" className={urdu ? 'text-lg font-medium leading-loose' : 'text-[15px] font-medium'} style={urdu ? NASTALIQ : undefined}>{h.text}</div>
               </div>
               {h.note && <div className="mt-1 text-[11px] text-brick">{h.note}</div>}
             </li>
           ) : (
-            <li key={i} className="ml-auto max-w-[80%] rounded-2xl rounded-tr-sm bg-ink px-4 py-2 text-[15px] text-white" dir="auto">{h.text}</li>
+            <li key={i} className="ml-auto max-w-[80%] rounded-2xl rounded-tr-sm bg-ink px-4 py-2 text-[15px] text-white" dir="auto" style={urdu ? NASTALIQ : undefined}>{h.text}</li>
           ))}
-          {loading && <li className="text-sm text-muted animate-pulse">Pakland Architect is thinking… (soch rahe hain)</li>}
+          {loading && <li className="text-sm text-muted animate-pulse" dir="auto" style={urdu ? NASTALIQ : undefined}>{t.thinking}</li>}
           <div ref={endRef} />
-        </ol>
-        {!done && turn && (
+        </ol>}
+        {lang && !done && turn && (
           <div className="border-t border-line p-3">
             {!!turn.options?.length && (
               <div className="mb-2 flex flex-wrap gap-2">
                 {turn.options.map((o) => (
                   <button key={o} type="button" dir="auto" disabled={loading}
                     onClick={(e) => (e.shiftKey ? setPicked((p) => (p.includes(o) ? p.filter((x) => x !== o) : [...p, o])) : answer(o))}
-                    className={`rounded-full border px-3 py-1.5 text-sm transition hover:border-ink disabled:opacity-50 ${picked.includes(o) ? 'border-ink bg-ink text-white' : 'border-line bg-panel'}`}>{o}</button>
+                    style={urdu ? NASTALIQ : undefined} className={`rounded-full border px-3 py-1.5 text-sm transition hover:border-ink disabled:opacity-50 ${picked.includes(o) ? 'border-ink bg-ink text-white' : 'border-line bg-panel'}`}>{o}</button>
                 ))}
                 {picked.length > 1 && <button className="btn-dark !py-1.5 text-sm" onClick={() => answer(picked.join(', '))}>Send {picked.length} choices</button>}
               </div>
             )}
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); answer(text); }}>
-              <input className="input flex-1" dir="auto" value={text} onChange={(e) => setText(e.target.value)} placeholder="Type your answer: English, اردو or Roman Urdu (e.g. 10 marla DHA mein, do manzil)" disabled={loading} />
-              <button className="btn-dark" disabled={loading || !text.trim()}>Send</button>
+              <input className="input flex-1" dir="auto" value={text} onChange={(e) => setText(e.target.value)} placeholder={t.placeholder} disabled={loading} style={urdu ? NASTALIQ : undefined} />
+              <button className="btn-dark" disabled={loading || !text.trim()}>{t.send}</button>
             </form>
             <div className="mt-1.5 flex justify-between text-[11px] text-muted">
-              <span>Tip: shift-click to pick several options.</span>
-              {steps >= 3 && <button className="underline hover:text-ink" onClick={() => answer('That is enough, please generate the design now (bas, design karo)')} disabled={loading}>Skip the rest and design</button>}
+              <span dir="auto">{t.tip}</span>
+              {steps >= 3 && <button className="underline hover:text-ink" onClick={() => answer(t.skipMsg)} disabled={loading}>{t.skip}</button>}
             </div>
           </div>
         )}
@@ -106,7 +141,7 @@ export default function Interview({ onGenerate, busy }) {
         <h3 className="label">Your brief so far</h3>
         <Spec c={collected} req={req} />
         <Feasibility items={turn?.feasibility || []} />
-        {brief && <p className="mt-3 rounded-lg bg-paper p-2.5 text-xs text-muted">{brief}</p>}
+        {brief && Object.keys(collected).length > 0 && <p className="mt-3 rounded-lg bg-paper p-2.5 text-xs text-muted">{brief}</p>}
         <button className="btn-primary mt-4 w-full" disabled={busy || loading || !req || !(collected.plot && (collected.kind === 'commercial' ? collected.building : true))} onClick={() => onGenerate(collected, brief)}>
           {busy ? 'Designing…' : done ? 'Generate 3 checked designs' : 'Generate with what I have'}
         </button>

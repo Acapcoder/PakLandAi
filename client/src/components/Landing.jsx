@@ -196,7 +196,7 @@ function Gallery() {
               <div className="slide" key={s.img} ref={(el) => { slides.current[i] = el; }}>
                 <div className="slide-card">
                   <span className="slide-tag">{s.tag}</span>
-                  <div className="slide-img">
+                  <div className={`slide-img${s.img === 'plan' ? ' fit-contain' : ''}`}>
                     <img src={`/landing/${s.img}.webp`} alt={s.title} loading={i > 1 ? 'lazy' : 'eager'} decoding="async" />
                   </div>
                   <div className="slide-cap">

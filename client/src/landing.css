@@ -351,8 +351,10 @@ html:has(.landing) { scroll-behavior: smooth; scroll-padding-top: 72px; }
   overflow: hidden;
 }
 .stage {
+  /* card width follows the viewport height too, so image + caption always fit */
+  --slide-w: min(600px, 80vw, calc((68vh - 56px) * 4 / 3));
   position: relative;
-  height: min(52vh, 460px);
+  height: calc(var(--slide-w) * 0.75 + 56px);
   margin-top: 1.2rem;
   perspective: 1700px;
   perspective-origin: 50% 46%;
@@ -360,7 +362,7 @@ html:has(.landing) { scroll-behavior: smooth; scroll-padding-top: 72px; }
 }
 .slide {
   position: absolute; top: 0; left: 50%;
-  width: min(780px, 74vw);
+  width: var(--slide-w);
   will-change: transform, opacity;
   transform-style: preserve-3d;
 }
@@ -371,12 +373,12 @@ html:has(.landing) { scroll-behavior: smooth; scroll-padding-top: 72px; }
   box-shadow: 0 50px 90px -46px rgba(27, 26, 23, 0.65);
 }
 .slide-img {
-  height: min(42vh, 360px);
+  aspect-ratio: 4 / 3;
   background: #fff;
-  display: grid; place-items: center;
-  padding: 0.5rem;
+  overflow: hidden;
 }
-.slide-img img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.slide-img img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
+.slide-img.fit-contain img { object-fit: contain; object-position: center; padding: 0.5rem; }
 .slide-cap {
   border-top: 1px solid var(--color-line);
   padding: 0.7rem 0.95rem;
@@ -431,9 +433,7 @@ html:has(.landing) { scroll-behavior: smooth; scroll-padding-top: 72px; }
   .vs-grid { grid-template-columns: 1fr 1fr; align-items: start; }
 }
 @media (max-width: 767px) {
-  .slide { width: min(88vw, 460px); }
-  .slide-img { height: min(34vh, 280px); }
-  .stage { height: min(46vh, 380px); }
+  .stage { --slide-w: min(88vw, 460px, calc((60vh - 56px) * 4 / 3)); }
   .gallery-wrap { height: 300vh; }
   .chip-ok { right: 0; }
   .chip-cost { left: -2%; }
