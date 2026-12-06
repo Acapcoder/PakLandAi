@@ -1,5 +1,5 @@
 import { forwardRef, useMemo } from 'react';
-import { evaluate, fmt, floorName, OPENISH } from '../../../shared/engine.js';
+import { evaluate, fmt, floorName, OPENISH, floorOf } from '../../../shared/engine.js';
 
 const S = 12; // px per foot
 const ML = 78, MT = 86, MR = 120, MB = 150;
@@ -129,7 +129,7 @@ function Stair({ r, X, Y, up }) {
 const PlanView = forwardRef(function PlanView({ script, req, floor = 0, furnished = true, focus }, ref) {
   const ev = useMemo(() => evaluate(script, req), [script, req]);
   const L = ev.layout;
-  const f = L.floors[floor] || L.floors[0];
+  const f = floorOf(L, floor) || L.floors[0];
   if (!f) return null;
   const site = req?.site || { width: L.W, depth: L.D, front: 0, rear: 0, side: 0 };
   const SW = site.width, SD = site.depth, ox = site.side || 0, oy = site.front || 0;
@@ -138,7 +138,7 @@ const PlanView = forwardRef(function PlanView({ script, req, floor = 0, furnishe
   const vbW = ML + SW * S + MR, vbH = MT + SD * S + MB;
   const bad = new Set(ev.issues.filter((i) => i.floor === f.index && i.room).map((i) => i.room));
   const near = (a, b) => Math.abs(a - b) < 0.05;
-  const topFloor = floor === L.floors.length - 1;
+  const topFloor = floor !== -1 && floor === L.floors.length - 1;
 
   // Walls as filled black bars centred on room edges.
   const walls = [];
@@ -210,6 +210,7 @@ const PlanView = forwardRef(function PlanView({ script, req, floor = 0, furnishe
       <rect width={vbW} height={vbH} fill="#fff" />
       {/* site and setbacks */}
       <rect x={ML} y={MT} width={SW * S} height={SD * S} fill="none" stroke="#8a8f98" strokeDasharray="10 4 2 4" />
+      {floor === -1 && <text x={X(L.W / 2)} y={MT - 62} textAnchor="middle" fontSize="12" fontWeight="800" fill="#6b665d">BASEMENT · FFL −10'-0" BELOW GROUND · MECHANICAL VENTILATION</text>}
       {floor === 0 && site.front > 0 && <g>
         <rect x={ML} y={Y(0)} width={SW * S} height={site.front * S} fill="#eef5ea" />
         <text x={ML + (SW * S) / 2} y={Y(0) + (site.front * S) / 2 + 4} textAnchor="middle" fontSize="10" fontWeight="700" fill="#4b6a43">FRONT OPEN SPACE {fmtU(site.front)} (SETBACK)</text>
@@ -229,7 +230,8 @@ const PlanView = forwardRef(function PlanView({ script, req, floor = 0, furnishe
       {/* rooms */}
       {f.rooms.map((r) => OPENISH.has(r.type) ? (
         <g key={r.id}>
-          <rect x={X(r.x)} y={Y(r.y + r.h)} width={r.w * S} height={r.h * S} fill={r.type === 'open' ? '#eef5ea' : '#fff'} stroke="#5b6470" strokeDasharray="5 3" />
+          <rect x={X(r.x)} y={Y(r.y + r.h)} width={r.w * S} height={r.h * S} fill={r.type === 'open' ? '#eef5ea' : r.type === 'pool' ? '#e9e4da' : '#fff'} stroke="#5b6470" strokeDasharray={r.type === 'pool' ? undefined : '5 3'} />
+          {r.type === 'pool' && <g><rect x={X(r.x) + 1.2 * S} y={Y(r.y + r.h) + 1.2 * S} width={Math.max(4, (r.w - 2.4) * S)} height={Math.max(4, (r.h - 2.4) * S)} rx={4} fill="#8fcbe6" stroke="#2f6f8f" strokeWidth="2" />{Array.from({ length: 4 }, (_, k) => <path key={k} d={`M${X(r.x) + 2 * S} ${Y(r.y + r.h) + (2 + k * (r.h - 4) / 3) * S} q${S} ${-0.4 * S} ${2 * S} 0 t${2 * S} 0 t${2 * S} 0`} fill="none" stroke="#ffffff" strokeWidth="1.2" opacity="0.8" />)}{[0, 1, 2].map((k) => <line key={k} x1={X(r.x) + 1.2 * S} x2={X(r.x) + 3.2 * S} y1={Y(r.y) - (1.4 + k * 0.6) * S} y2={Y(r.y) - (1.4 + k * 0.6) * S} stroke="#2f6f8f" strokeWidth="1" />)}</g>}
           {r.type === 'ots' && <path d={`M${X(r.x)} ${Y(r.y)} L${X(r.x + r.w)} ${Y(r.y + r.h)} M${X(r.x)} ${Y(r.y + r.h)} L${X(r.x + r.w)} ${Y(r.y)}`} stroke="#5b6470" strokeDasharray="5 3" strokeWidth="0.8" />}
         </g>
       ) : <rect key={r.id} x={X(r.x)} y={Y(r.y + r.h)} width={r.w * S} height={r.h * S} fill={focus === r.name ? '#fff3dc' : r.type === 'porch' || r.type === 'wash' || r.type === 'terrace' ? '#fafafa' : '#fff'} />)}

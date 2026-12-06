@@ -172,9 +172,8 @@ export function layout(script) {
   let basement = null;
   if (script?.basement && (script.basement.rows || []).length) {
     // The basement is laid out like an upper floor (never deeper than the plot) and numbered -1.
-    const b = layout({ plot: { width: W, depth: D }, floors: [{ name: 'Basement', rows: script.basement.rows }, { rows: [] }] }).floors[0];
-    const sum = b.depth, k = sum > D ? 1 : 1;
-    basement = { ...b, index: -1, name: 'Basement', basement: true, rooms: b.rooms.map((r) => ({ ...r, floor: -1, id: `b${r.id}` })), depth: sum * k };
+    const b = layout({ plot: { width: W, depth: D }, floors: [{ rows: [] }, { name: 'Basement', rows: script.basement.rows }] }).floors[1];
+    basement = { ...b, index: -1, name: 'Basement', basement: true, rooms: b.rooms.map((r) => ({ ...r, floor: -1, id: `b${r.id}` })) };
   }
   return { W, D, floors, basement };
 }

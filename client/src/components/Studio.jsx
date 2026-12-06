@@ -67,7 +67,7 @@ export default function Studio({ projectId, onSaved, health }) {
 
   const version = p?.versions?.find((v) => v.id === p.activeVersion) || p?.versions?.at(-1);
   useEffect(() => { if (version) setScriptText(JSON.stringify(version.script, null, 1)); }, [version?.id]);
-  useEffect(() => { if (version && floor >= version.script.floors.length) setFloor(0); }, [version, floor]);
+  useEffect(() => { if (version && (floor >= version.script.floors.length || (floor === -1 && !version.script.basement?.rows?.length))) setFloor(0); }, [version, floor]);
 
   // Autosave
   const persist = (next) => {
@@ -246,6 +246,7 @@ export default function Studio({ projectId, onSaved, health }) {
             )}
             {view === 'plan' && (
               <div className="flex flex-wrap items-center gap-1">
+                {version.script.basement?.rows?.length > 0 && <button onClick={() => setFloor(-1)} className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${floor === -1 ? 'border-ink bg-paper' : 'border-transparent hover:border-line'}`}>Basement</button>}
                 {version.script.floors.map((f, i) => (
                   <button key={i} onClick={() => setFloor(i)} className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${floor === i ? 'border-ink bg-paper' : 'border-transparent hover:border-line'}`}>{floorName(i)}</button>
                 ))}

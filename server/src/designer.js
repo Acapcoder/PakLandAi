@@ -5,6 +5,7 @@ import { templateScript } from '../../shared/templates.js';
 import { askJson, aiEnabled } from './gemini.js';
 import { applyOps, quickOps, normalize } from '../../shared/ops.js';
 import { retrieve } from '../../shared/knowledge.js';
+import { feasibility } from '../../shared/feasibility.js';
 
 // Knowledge agent: retrieves Pakistani rules and turns the setback rule into the buildable envelope.
 export function applyKnowledge(brief, req) {
@@ -57,6 +58,8 @@ CHECKS YOUR SCRIPT MUST PASS
 4. Minimums: bedroom 10 ft across and 110 sq ft; bath 4.5 ft and 30 sq ft; kitchen 7 ft and 56 sq ft; lounge 10 ft and 130 sq ft; drawing 10 ft; stair 6.5 ft wide and 12 ft long; car porch 9.5 ft wide and 16 ft long.
 5. Every floor below another has a stair, and the stair sits at the same position on every floor. Upper rooms must stand on built rooms below (not on lawn or light wells).
 6. Meet the client's counts exactly as listed.
+BASEMENT (only when asked): add a top-level "basement": {"rows": [...]} laid out like a floor (same plot width, no deeper than the plot). Its stair must sit exactly under the ground-floor stair; every basement room is reached from that stair through a corridor or lounge. Useful types: theatre (home theatre), parking, store, laundry, servant, gym. No windows needed (mechanical ventilation) except bedrooms, which need an ots or open sunken court beside them.
+SWIMMING POOL (only when asked): a room of type "pool" in the back lawn row on the ground floor, at least 10 ft wide and 15 ft long, open to sky, no door needed; put an open POOL DECK beside it. Nothing may be built above it.
 COMMERCIAL / INSTITUTIONAL buildings use these extra types: reception, waiting (both walkable like a lobby), office, classroom, lab, library, ward, icu, ot (operation theatre), consult, nurse, pharmacy, gym, changing, toilet, cafe, staff, lift. Minimum widths: classroom 14 ft and 280 sq ft, lab and library 12 ft, ward 11 ft, ot 14 ft, gym 15 ft and 350 sq ft, consult 9 ft, toilet 5 ft, office 8 ft, reception 8 ft. Upper floors are reached from the stair or the lift. Commercial furniture keys: student_desk, teacher_desk, whiteboard, lab_bench, hospital_bed, bedside_locker, ot_table, equipment, reception_desk, chair_row, office_desk, exam_couch, nurse_counter, shelf, treadmill, weight_rack, bench_press, locker, wc_cubicle, basin_counter, cafe_table, reading_table, plant.
 On small plots, never add rooms the client did not ask for (a drawing room, dining or extra lounge is optional unless requested); bedroom count comes first.
 Single-storey houses need no stair. An OTS shaft (4-6 ft) can light a middle room, kitchen or bath, and must stack on every floor.
@@ -92,7 +95,7 @@ ROOM PROGRAMME (every item must appear, each as its own room of that type, names
 COMMERCIAL RULES: no kitchen or bedrooms needed. Public circulation through reception, waiting and corridor types. Wide corridors (6-7 ft). Put reception at the street with door STREET. Stack toilets, stair and lift on every floor. Ground floor: public-facing rooms (reception, waiting, OPD, pharmacy, cafe). Upper floors: wards, OT, ICU, classrooms, labs, gym floors.${req.boundary?.guardRoom ? ' Leave space for a guard room near the gate.' : ''}` : `CLIENT REQUIREMENTS: ${describeReq(req)}.
 Plot: width ${req.plot.width} ft, depth ${req.plot.depth} ft. Floors: ${req.floors}. Bedrooms: ${req.bedrooms}${req.bedroomsPerFloor ? ` (${req.bedroomsPerFloor} on every floor)` : ''}.
 ${req.attachedBaths ? 'Every bedroom needs its own attached bath.' : ''} ${req.porch === true ? 'Include a car porch at the front.' : req.porch === false ? 'No car porch.' : ''} ${req.drawing ? 'Include a drawing room for guests near the entrance.' : ''}
-${req.extras.length ? `Also include: ${req.extras.join(', ')}.` : ''} The ground floor needs a kitchen.`;
+${req.extras.length ? `Also include: ${req.extras.join(', ')}.` : ''} The ground floor needs a kitchen.${req.basement ? ' Include a BASEMENT (top-level "basement" key).' : ''}${req.pool ? ' Include a SWIMMING POOL (type pool) in the back lawn.' : ''}`;
 
 const issueText = (r) => r.issues.map((i, n) => `${n + 1}. ${i.msg}`).join('\n');
 
@@ -220,6 +223,14 @@ export async function generate(brief, progress = () => {}, preset = null) {
   (parsed.notes || []).forEach((n) => progress(`[Brief] ${n}`));
   if (parsed.kind === 'commercial') progress(`[Knowledge] Programme from ${parsed.programSource || 'knowledge base'}: ${parsed.program.map((p) => `${p.count}× ${p.name}`).join(', ')}`);
   const { req, kb } = applyKnowledge(brief, parsed);
+  // Feasibility agent: say plainly what cannot be done on this plot, adapt, and carry on.
+  const feas = feasibility(req);
+  feas.items.forEach((i) => {
+    progress(`[Architect] ${i.level === 'block' ? 'Not possible' : 'Note'}: ${i.msg} ${i.fix}`);
+    if (i.level === 'block' && i.key === 'pool') req.pool = false;
+    if (i.level === 'block' && i.key === 'basement') req.basement = false;
+  });
+  req.feasibility = feas.items;
   progress(`[Knowledge] ${kb.rules.length} rules retrieved for ${kb.authority === 'General' ? 'general Pakistani practice' : kb.authority}: ${kb.rules.slice(0, 3).map((r) => r.title).join('; ')}`);
   progress(`[Knowledge] Setbacks applied (${req.site.rule}): front ${req.site.front} ft, rear ${req.site.rear} ft, sides ${req.site.side} ft → buildable ${req.plot.width} × ${req.plot.depth} ft`);
   const candidates = [];

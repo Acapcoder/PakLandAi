@@ -116,6 +116,17 @@ export const KB = [
       { type: 'classroom', name: 'MEETING ROOM', count: 1 }, { type: 'cafe', name: 'PANTRY', count: 1 }, { type: 'toilet', name: 'TOILETS', count: 2 } ] },
     text: 'Offices need about 60 to 80 sq ft per workstation in open areas, cabins of 100 to 120 sq ft, a meeting room, a pantry, server/UPS space and toilets (about 1 WC per 25 staff, separate for women). Plan for generator and UPS loads given load shedding.' },
 
+  // ---------- features with limits (params drive the feasibility check) ----------
+  { id: 'feat-pool', topic: 'feature', authority: 'General', title: 'Swimming pool in a house', applies: [0, 2000],
+    params: { feature: 'pool', minMarla: 10, minOpenDepth: 12, minWidth: 10 },
+    text: 'A private pool needs an open back lawn of about 12 ft depth and 10 ft width after setbacks, a 3 ft deck around it, a pump room and a 5 ft gap from the neighbour’s wall. In practice this means 10 marla and above (most often 1 kanal). On smaller plots a rooftop plunge pool needs a separate structural design.' },
+  { id: 'feat-basement', topic: 'feature', authority: 'General', title: 'Basement rules', applies: [0, 2000],
+    params: { feature: 'basement', minMarla: 10, depth: 10 },
+    text: 'Most societies (DHA, Bahria Town, LDA, CDA) allow a basement within the building line on plots of 10 marla and above; small attached plots are refused because digging undermines the neighbours’ foundations. A basement needs retaining walls, waterproofing (tanking), a sump pump, mechanical ventilation and a stair under the main stair. Bedrooms there need a sunken court for light.' },
+  { id: 'feat-capacity', topic: 'feature', authority: 'General', title: 'How many rooms a plot can hold', applies: [0, 2000],
+    params: { feature: 'capacity', bedroomWithBath: 175, drawing: 150, common: 450, efficiency: 0.65, circulation: 1.35 },
+    text: 'A bedroom with its attached bath takes about 175 sq ft including walls; lounge, kitchen and stair take about 450 sq ft on the ground floor; a drawing room about 150 sq ft. Commercial programmes need about 35% extra for corridors, walls and stairs.' },
+
   // ---------- commercial rules ----------
   { id: 'com-egress', topic: 'safety', authority: 'BCP 2021', kind: 'commercial', title: 'Fire egress for public buildings', applies: [0, 2000],
     text: 'Building Code of Pakistan fire provisions: public buildings need at least two exits from each floor, exit corridors at least 5 ft wide in hospitals and schools (4 ft elsewhere), stairs at least 4 ft wide, doors swinging in the direction of escape, and travel distance to a stair within about 100 ft. Hospitals need bed-sized stairs or a bed lift.' },

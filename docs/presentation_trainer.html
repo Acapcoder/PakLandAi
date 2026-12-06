@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pakland.ai · Presentation Trainer — Flow, AI Tokens, CoT & Engines</title>
+  <link rel="icon" type="image/svg+xml" href="../client/public/pakland-icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #f4f1ea;
+      --panel: #ffffff;
+      --ink: #1b1a17;
+      --ink-soft: #2a2823;
+      --muted: #6b665d;
+      --line: #ddd7cb;
+      --brick: #c8371e;
+      --brick-soft: #fbe9e4;
+      --ok: #2f7a45;
+      --ok-soft: #e5f2e8;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+      --sans: "Schibsted Grotesk", system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 24px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+    .brand img { width: 30px; height: 30px; }
+    .brand-name { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+    .brand-name span { color: var(--brick); }
+    .brand-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--brick-soft);
+      color: var(--brick);
+    }
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill-btn {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill-btn:hover { border-color: var(--ink); }
+    .pill-btn.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+    .pill-btn.brick-active {
+      background: var(--brick);
+      color: #fff;
+      border-color: var(--brick);
+    }
+
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 28px 24px 64px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin: 36px 0 16px;
+    }
+    .section-head:first-child { margin-top: 4px; }
+    .kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--brick);
+      margin: 0 0 4px;
+    }
+    h1 {
+      font-size: clamp(26px, 3.2vw, 38px);
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      margin: 0 0 6px;
+    }
+    h2 {
+      font-size: 22px;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+    .lede {
+      color: var(--muted);
+      font-size: 14.5px;
+      max-width: 74ch;
+      margin: 0;
+    }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    /* Flow Diagram Card */
+    .diagram-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px 20px 14px;
+      overflow-x: auto;
+    }
+    .diagram-card svg {
+      display: block;
+      width: 100%;
+      min-width: 980px;
+      height: auto;
+    }
+    .flow-node {
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .flow-node:hover {
+      filter: drop-shadow(0 4px 10px rgba(27, 26, 23, 0.14));
+    }
+    .diagram-hint {
+      margin: 10px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Token & CoT Panel */
+    .token-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 920px) {
+      .token-grid { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .scenario-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 640px) {
+      .stat-row { grid-template-columns: repeat(2, 1fr); }
+    }
+    .stat-box {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .stat-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .stat-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--ink);
+      margin-top: 2px;
+    }
+    .stat-val.brick { color: var(--brick); }
+    .stat-val.ok { color: var(--ok); }
+    .stat-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Stacked token bar */
+    .bar-wrap {
+      height: 22px;
+      width: 100%;
+      background: var(--paper);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      border: 1px solid var(--line);
+      margin-bottom: 10px;
+    }
+    .bar-seg {
+      height: 100%;
+      transition: width 0.35s ease;
+    }
+    .bar-in { background: #1b1a17; }
+    .bar-cot { background: #c8371e; }
+    .bar-out { background: #2f7a45; }
+
+    .bar-legend {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      margin-bottom: 14px;
+    }
+    .bar-legend b { font-family: var(--mono); font-size: 11.5px; }
+
+    .token-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    .token-table th, .token-table td {
+      text-align: left;
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--line);
+    }
+    .token-table th {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .token-table td.mono {
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+
+    /* CoT Explainer */
+    .cot-box {
+      border-left: 3px solid var(--brick);
+      background: var(--brick-soft);
+      border-radius: 0 10px 10px 0;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .cot-box.green {
+      border-left-color: var(--ok);
+      background: var(--ok-soft);
+    }
+    .cot-box.ink {
+      border-left-color: var(--ink);
+      background: var(--paper);
+    }
+    .cot-box h4 {
+      margin: 0 0 4px;
+      font-size: 13.5px;
+      font-weight: 800;
+    }
+    .cot-box p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+    }
+
+    /* Engine Cards Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1024px) {
+      .cards-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 660px) {
+      .cards-grid { grid-template-columns: 1fr; }
+    }
+
+    .engine-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+    .engine-card.highlight {
+      border-color: var(--brick);
+      box-shadow: 0 0 0 3px rgba(200, 55, 30, 0.18);
+      transform: translateY(-2px);
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .step-badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--ink);
+      color: #fff;
+    }
+    .step-badge.ai { background: var(--brick); }
+    .step-badge.ok { background: var(--ok); }
+
+    .token-pill {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+    }
+    .token-pill.zero {
+      background: var(--ok-soft);
+      color: var(--ok);
+      border-color: #b7dcc2;
+    }
+    .token-pill.ai {
+      background: var(--brick-soft);
+      color: var(--brick);
+      border-color: #f1beb2;
+    }
+
+    .card-title {
+      font-size: 17px;
+      font-weight: 800;
+      margin: 0;
+      line-height: 1.2;
+    }
+    .card-file {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin: -6px 0 2px;
+    }
+    .card-list {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+    }
+    .card-list li { margin-bottom: 4px; }
+
+    .meta-strip {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+    .meta-chip {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 2px 6px;
+    }
+
+    /* Pitch trainer drawer inside each card */
+    .pitch-drawer {
+      margin-top: auto;
+      border-top: 1px dashed var(--line);
+      padding-top: 10px;
+    }
+    .pitch-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .pitch-toggle:hover { border-color: var(--ink); }
+    .pitch-content {
+      display: none;
+      margin-top: 8px;
+      background: var(--ink);
+      color: #f4f1ea;
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .pitch-content.open { display: block; }
+    .pitch-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #f07158;
+      margin-bottom: 3px;
+    }
+    .pitch-qa {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #3a3730;
+    }
+    .pitch-qa .pitch-label { color: #6fcf8b; }
+
+    /* Judge Q&A Section */
+    .qa-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 820px) {
+      .qa-grid { grid-template-columns: 1fr; }
+    }
+    .qa-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .qa-q {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--brick);
+      margin: 0 0 6px;
+    }
+    .qa-a {
+      font-size: 13px;
+      color: var(--ink-soft);
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top">
+      <img src="../client/public/pakland-icon.svg" alt="Pakland.ai" />
+      <span class="brand-name">Pakland<span>.ai</span></span>
+      <span class="brand-tag">Presentation Trainer</span>
+    </a>
+    <div class="nav-controls">
+      <button class="pill-btn" onclick="scrollToId('flow')">1. Flow Diagram</button>
+      <button class="pill-btn" onclick="scrollToId('tokens')">2. Tokens &amp; CoT</button>
+      <button class="pill-btn" onclick="scrollToId('engines')">3. Engine Cards</button>
+      <button class="pill-btn" onclick="scrollToId('qa')">4. Judge Q&amp;A</button>
+      <button id="rehearseBtn" class="pill-btn brick-active" onclick="toggleAllPitches()">Show All Pitch Scripts</button>
+    </div>
+  </header>
+
+  <main id="top" class="wrap">
+    <!-- SECTION 1: FLOW DIAGRAM -->
+    <div id="flow" class="section-head">
+      <div>
+        <p class="kicker">End-to-End Architecture</p>
+        <h1>How Pakland.ai Works: Flow, AI Tokens &amp; Engines</h1>
+        <p class="lede">
+          Core thesis to repeat on stage: <strong>“The AI never draws.”</strong> Deterministic JavaScript handles parsing, Pakistani setback rules, physical verification, and simple edits at <strong>0 AI tokens</strong> — while Gemini focuses strictly on spatial creativity, grounded repair, and architectural review.
+        </p>
+      </div>
+      <div class="legend">
+        <span class="legend-item"><span class="dot" style="background:#1b1a17"></span>Deterministic JS Engine (0 tokens)</span>
+        <span class="legend-item"><span class="dot" style="background:#c8371e"></span>Gemini AI Call (JSON + CoT)</span>
+        <span class="legend-item"><span class="dot" style="background:#2f7a45"></span>Verified Output / Safety Net</span>
+      </div>
+    </div>
+
+    <div class="diagram-card">
+      <svg viewBox="0 0 1160 470" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 1 L9 5 L0 9 Z" fill="#1b1a17" />
+          </marker>
+          <marker id="arr-brick" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 1 L9 5 L0 9 Z" fill="#c8371e" />
+          </marker>
+          <marker id="arr-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 1 L9 5 L0 9 Z" fill="#2f7a45" />
+          </marker>
+        </defs>
+
+        <!-- Row 1: Pre-processing (0 tokens) -> Architect -> 3 Parallel Designers -->
+        <!-- Node 1: Brief Parser -->
+        <g class="flow-node" onclick="focusCard('card-brief')">
+          <rect x="16" y="26" width="168" height="94" rx="10" fill="#1b1a17" />
+          <text x="30" y="48" fill="#6fcf8b" font-size="10" font-weight="700" font-family="JetBrains Mono">01 · 0 TOKENS</text>
+          <text x="30" y="70" fill="#ffffff" font-size="14" font-weight="800">Brief Parser</text>
+          <text x="30" y="88" fill="#d4cfc5" font-size="11">shared/brief.js</text>
+          <text x="30" y="105" fill="#d4cfc5" font-size="10.5">Marla, floors, rooms</text>
+        </g>
+
+        <line x1="184" y1="73" x2="218" y2="73" stroke="#1b1a17" stroke-width="2" marker-end="url(#arr-ink)" />
+
+        <!-- Node 2: Knowledge Engine -->
+        <g class="flow-node" onclick="focusCard('card-knowledge')">
+          <rect x="220" y="26" width="184" height="94" rx="10" fill="#1b1a17" />
+          <text x="234" y="48" fill="#6fcf8b" font-size="10" font-weight="700" font-family="JetBrains Mono">02 · 0 TOKENS</text>
+          <text x="234" y="70" fill="#ffffff" font-size="14" font-weight="800">Knowledge Engine</text>
+          <text x="234" y="88" fill="#d4cfc5" font-size="11">shared/knowledge.js</text>
+          <text x="234" y="105" fill="#d4cfc5" font-size="10.5">LDA/CDA/DHA setbacks</text>
+        </g>
+
+        <line x1="404" y1="73" x2="438" y2="73" stroke="#1b1a17" stroke-width="2" marker-end="url(#arr-ink)" />
+
+        <!-- Node 3: Template Safety Net (branches down) -->
+        <g class="flow-node" onclick="focusCard('card-templates')">
+          <rect x="220" y="160" width="184" height="86" rx="10" fill="#e5f2e8" stroke="#2f7a45" stroke-width="1.5" />
+          <text x="234" y="182" fill="#2f7a45" font-size="10" font-weight="700" font-family="JetBrains Mono">03 · 0 TOKENS</text>
+          <text x="234" y="203" fill="#1b1a17" font-size="13.5" font-weight="800">Template Engine</text>
+          <text x="234" y="220" fill="#5b564f" font-size="10.5">TA &amp; TB baseline scripts</text>
+          <text x="234" y="235" fill="#2f7a45" font-size="10" font-weight="700">Always-valid fallback</text>
+        </g>
+        <path d="M312 120 L312 158" fill="none" stroke="#2f7a45" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arr-ok)" />
+        <!-- Reference baseline fed into designers -->
+        <path d="M404 203 L752 203 L752 124" fill="none" stroke="#2f7a45" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-ok)" />
+        <text x="485" y="196" fill="#2f7a45" font-size="10.5" font-weight="700">Passing baseline (TA) passed as reference</text>
+
+        <!-- Node 4: Lead Architect Agent -->
+        <g class="flow-node" onclick="focusCard('card-architect')">
+          <rect x="440" y="26" width="194" height="94" rx="10" fill="#fbe9e4" stroke="#c8371e" stroke-width="2" />
+          <text x="454" y="48" fill="#c8371e" font-size="10" font-weight="700" font-family="JetBrains Mono">04 · 1 AI CALL · T=0.9</text>
+          <text x="454" y="70" fill="#1b1a17" font-size="14" font-weight="800">Lead Architect AI</text>
+          <text x="454" y="88" fill="#5b564f" font-size="11">planConcepts()</text>
+          <text x="454" y="105" fill="#c8371e" font-size="10.5" font-weight="600">~0.9k in · ~0.3k out + CoT</text>
+        </g>
+
+        <line x1="634" y1="73" x2="668" y2="73" stroke="#c8371e" stroke-width="2" marker-end="url(#arr-brick)" />
+
+        <!-- Node 5: 3 Parallel Designers -->
+        <g class="flow-node" onclick="focusCard('card-designers')">
+          <rect x="670" y="18" width="232" height="106" rx="10" fill="#c8371e" />
+          <text x="684" y="40" fill="#fbe9e4" font-size="10" font-weight="700" font-family="JetBrains Mono">05 · 3× PARALLEL AI · T=0.8</text>
+          <text x="684" y="62" fill="#ffffff" font-size="14.5" font-weight="800">3 Designer Agents (A/B/C)</text>
+          <text x="684" y="81" fill="#fbe9e4" font-size="11">gemini-2.5-flash (JSON + CoT)</text>
+          <text x="684" y="100" fill="#ffffff" font-size="10.5" font-weight="700">~2.4k in · ~0.9k out + ~2k CoT each</text>
+          <text x="684" y="114" fill="#fbe9e4" font-size="9.5">Outputs compact JSON layout script</text>
+        </g>
+
+        <!-- Down to Geometry Engine -->
+        <path d="M902 71 L1015 71 L1015 244" fill="none" stroke="#c8371e" stroke-width="2" marker-end="url(#arr-brick)" />
+
+        <!-- Node 6: Deterministic Geometry Engine + settle() -->
+        <g class="flow-node" onclick="focusCard('card-geometry')">
+          <rect x="886" y="248" width="258" height="114" rx="10" fill="#1b1a17" />
+          <text x="900" y="270" fill="#6fcf8b" font-size="10" font-weight="700" font-family="JetBrains Mono">06 · 0 TOKENS · ZERO AI</text>
+          <text x="900" y="292" fill="#ffffff" font-size="14.5" font-weight="800">Geometry &amp; Auto-Fix Engine</text>
+          <text x="900" y="311" fill="#d4cfc5" font-size="11">shared/engine.js + settle()</text>
+          <text x="900" y="329" fill="#d4cfc5" font-size="10.5">7 checks: doors, access, light, sizes,</text>
+          <text x="900" y="344" fill="#6fcf8b" font-size="10.5" font-weight="700">stairs, overhangs + code auto-fixes</text>
+        </g>
+
+        <!-- Node 7: Grounded Repair Loop (left of Geometry Engine) -->
+        <g class="flow-node" onclick="focusCard('card-repair')">
+          <rect x="576" y="248" width="246" height="114" rx="10" fill="#fbe9e4" stroke="#c8371e" stroke-width="2" />
+          <text x="590" y="270" fill="#c8371e" font-size="10" font-weight="700" font-family="JetBrains Mono">07 · 0–3 ROUNDS/CONCEPT · T=0.3</text>
+          <text x="590" y="292" fill="#1b1a17" font-size="14" font-weight="800">Grounded Repair Loop</text>
+          <text x="590" y="311" fill="#5b564f" font-size="11">geometryText() + exact PROBLEMS</text>
+          <text x="590" y="329" fill="#c8371e" font-size="10.5" font-weight="600">External CoT: exact x/y wall contacts</text>
+          <text x="590" y="344" fill="#5b564f" font-size="10">~3.1k in · ~1.0k out + ~1.8k CoT</text>
+        </g>
+
+        <!-- Repair Loop Arrows -->
+        <path d="M886 285 L824 285" fill="none" stroke="#c8371e" stroke-width="2" marker-end="url(#arr-brick)" />
+        <text x="830" y="278" fill="#c8371e" font-size="9.5" font-weight="700">Issues?</text>
+        <path d="M824 328 L884 328" fill="none" stroke="#1b1a17" stroke-width="2" marker-end="url(#arr-ink)" />
+        <text x="828" y="343" fill="#1b1a17" font-size="9.5" font-weight="700">Re-check</text>
+
+        <!-- Node 8: Reviewer Agent -->
+        <g class="flow-node" onclick="focusCard('card-reviewer')">
+          <rect x="322" y="280" width="204" height="94" rx="10" fill="#fbe9e4" stroke="#c8371e" stroke-width="1.8" />
+          <text x="336" y="302" fill="#c8371e" font-size="10" font-weight="700" font-family="JetBrains Mono">08 · 1 AI CALL · T=0.4</text>
+          <text x="336" y="323" fill="#1b1a17" font-size="14" font-weight="800">Architect Reviewer</text>
+          <text x="336" y="341" fill="#5b564f" font-size="10.5">Scores best plan /10 + tips</text>
+          <text x="336" y="357" fill="#c8371e" font-size="10" font-weight="600">~1.4k in · ~0.4k out</text>
+        </g>
+        <!-- Best candidate arrow from Geometry to Reviewer -->
+        <path d="M1015 362 L1015 404 L424 404 L424 376" fill="none" stroke="#2f7a45" stroke-width="2" marker-end="url(#arr-ok)" />
+        <text x="640" y="397" fill="#2f7a45" font-size="10.5" font-weight="700">Best passing candidate selected (AI prioritized over Template)</text>
+
+        <!-- Node 9: Unified Outputs & Live Edits -->
+        <g class="flow-node" onclick="focusCard('card-edits')">
+          <rect x="16" y="280" width="256" height="162" rx="10" fill="#e5f2e8" stroke="#2f7a45" stroke-width="2" />
+          <text x="30" y="302" fill="#2f7a45" font-size="10" font-weight="700" font-family="JetBrains Mono">09 · OUTPUTS + LIVE LINE EDITS</text>
+          <text x="30" y="324" fill="#1b1a17" font-size="14.5" font-weight="800">SVG · 3D · Cost · DXF</text>
+          <text x="30" y="344" fill="#2a2823" font-size="11">All rendered from 1 checked model</text>
+          <line x1="30" y1="356" x2="256" y2="356" stroke="#b7dcc2" stroke-width="1" />
+          <text x="30" y="374" fill="#2f7a45" font-size="11" font-weight="700">Live Edits (shared/ops.js):</text>
+          <text x="30" y="392" fill="#1b1a17" font-size="10.5">• Simple resize → quickOps (0 tokens)</text>
+          <text x="30" y="408" fill="#c8371e" font-size="10.5">• Complex edit → aiOps (T=0.2, 1 call)</text>
+          <text x="30" y="426" fill="#5b564f" font-size="10">Refused automatically if checks break</text>
+        </g>
+
+        <line x1="322" y1="327" x2="274" y2="327" stroke="#2f7a45" stroke-width="2" marker-end="url(#arr-ok)" />
+      </svg>
+      <div class="diagram-hint">
+        <span><strong>Tip:</strong> Click any box in the diagram to jump directly to its Engine Card below.</span>
+        <span>Optional 10th step: <strong>3D Snapshot → Photoreal Render</strong> via <code>gemini-2.5-flash-image</code></span>
+      </div>
+    </div>
+
+    <!-- SECTION 2: AI TOKENS, CoT & COST SIMULATOR -->
+    <div id="tokens" class="section-head">
+      <div>
+        <p class="kicker">Token Economics &amp; Chain-of-Thought (CoT)</p>
+        <h2>Where Every AI Token Goes (and Why It Costs Pennies)</h2>
+        <p class="lede">Switch scenarios below to see exact call counts, input/CoT/output token splits, and API cost estimates for <code>gemini-2.5-flash</code>.</p>
+      </div>
+    </div>
+
+    <div class="token-grid">
+      <!-- Left: Interactive Token Budget -->
+      <div class="panel">
+        <div class="scenario-tabs">
+          <button class="pill-btn active" data-scen="typical" onclick="setScenario('typical', this)">Typical Run (~4 repairs)</button>
+          <button class="pill-btn" data-scen="clean" onclick="setScenario('clean', this)">Clean Run (0 repairs)</button>
+          <button class="pill-btn" data-scen="heavy" onclick="setScenario('heavy', this)">Heavy Run (9 max repairs)</button>
+          <button class="pill-btn" data-scen="edit_fast" onclick="setScenario('edit_fast', this)">Simple Edit (quickOps)</button>
+          <button class="pill-btn" data-scen="edit_ai" onclick="setScenario('edit_ai', this)">Complex Edit (aiOps)</button>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat-box">
+            <div class="stat-label">Gemini Calls</div>
+            <div id="st-calls" class="stat-val">9</div>
+            <div id="st-calls-sub" class="stat-sub">parallel + serial</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Total Tokens</div>
+            <div id="st-total" class="stat-val">44.5k</div>
+            <div class="stat-sub">in + CoT + out</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Est. Cost (USD)</div>
+            <div id="st-usd" class="stat-val brick">$0.05</div>
+            <div class="stat-sub">Flash pricing</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Est. Cost (PKR)</div>
+            <div id="st-pkr" class="stat-val ok">~14 PKR</div>
+            <div class="stat-sub">per house plan</div>
+          </div>
+        </div>
+
+        <div class="bar-wrap">
+          <div id="bar-in" class="bar-seg bar-in" style="width: 48%"></div>
+          <div id="bar-cot" class="bar-seg bar-cot" style="width: 35%"></div>
+          <div id="bar-out" class="bar-seg bar-out" style="width: 17%"></div>
+        </div>
+        <div class="bar-legend">
+          <span><span class="dot" style="background:#1b1a17"></span> Input: <b id="lbl-in">21.9k</b></span>
+          <span><span class="dot" style="background:#c8371e"></span> Thinking / CoT: <b id="lbl-cot">15.1k</b></span>
+          <span><span class="dot" style="background:#2f7a45"></span> JSON Output: <b id="lbl-out">7.5k</b></span>
+        </div>
+
+        <table class="token-table">
+          <thead>
+            <tr>
+              <th>Stage</th>
+              <th>Calls</th>
+              <th>Temp</th>
+              <th>Input</th>
+              <th>CoT</th>
+              <th>JSON Out</th>
+            </tr>
+          </thead>
+          <tbody id="token-tbody"></tbody>
+        </table>
+      </div>
+
+      <!-- Right: Two-Layer CoT Explainer -->
+      <div class="panel">
+        <p class="kicker" style="margin-bottom:6px">How Chain-of-Thought (CoT) Works Here</p>
+        <h2 style="font-size:18px;margin-bottom:12px">Two-Layer Reasoning: Hidden CoT + External Geometry CoT</h2>
+
+        <div class="cot-box">
+          <h4>1. Internal CoT (Gemini 2.5 Flash Thinking Tokens)</h4>
+          <p>
+            <code>gemini-2.5-flash</code> reasons internally in hidden thinking tokens before emitting <code>application/json</code>. It uses this internal CoT to plan row depths, column splits (e.g., fitting an attached bath beside a bedroom), and door targets while returning clean, parseable JSON.
+          </p>
+        </div>
+
+        <div class="cot-box green">
+          <h4>2. External “Neuro-Symbolic” CoT (geometryText)</h4>
+          <p>
+            LLMs are weak at mental 2D coordinate math. Whenever a concept fails a check, <code>engine.js</code> computes the exact rectangles and shared wall lengths in feet (<code>geometryText()</code>) and hands that factual spatial trace back to Gemini at low temperature (<code>0.3</code>).
+          </p>
+        </div>
+
+        <div class="cot-box ink">
+          <h4>3. Token-Saving Guardrails Built Into Code</h4>
+          <p>
+            • <strong>Code auto-fixes first:</strong> <code>fixSizes()</code> &amp; <code>autoFixDoors()</code> solve easy errors at <strong>0 tokens</strong> before calling Gemini.<br/>
+            • <strong>Surgical line edits:</strong> <code>ops.js</code> patches only 1–2 operations instead of regenerating the full JSON house (~70% fewer output tokens).<br/>
+            • <strong>Zero-token simple edits:</strong> <code>quickOps()</code> handles phrases like “make BED ROOM 2 wider” in &lt;5 ms with zero AI calls.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 3: ENGINE CARDS -->
+    <div id="engines" class="section-head">
+      <div>
+        <p class="kicker">Interactive Study Deck</p>
+        <h2>The 9 Engines &amp; Agents (Click to Train Your Pitch)</h2>
+        <p class="lede">Every component below maps directly to real files in your repository. Open any card’s <strong>Pitch Script</strong> to practice how to explain it in 20–30 seconds.</p>
+      </div>
+    </div>
+
+    <div class="cards-grid" id="cardsGrid"></div>
+
+    <!-- SECTION 4: JUDGE Q&A CHEAT SHEET -->
+    <div id="qa" class="section-head">
+      <div>
+        <p class="kicker">Stage Readiness</p>
+        <h2>Tough Judge Questions &amp; Crisp Answers</h2>
+        <p class="lede">Memorize these 4 answers — they cover 90% of technical and business grilling.</p>
+      </div>
+    </div>
+
+    <div class="qa-grid">
+      <div class="qa-card">
+        <p class="qa-q">Q1: “Why not just use an AI image generator or a single ChatGPT prompt?”</p>
+        <p class="qa-a">Image generators draw pixels that can’t be built — doors into walls, windowless rooms, stairs that don’t stack. A single LLM prompt also fails at 2D geometry math. In Pakland.ai, <strong>the AI never draws</strong>: Gemini writes a structured JSON script, and deterministic JavaScript validates 7 physical rules before anything renders.</p>
+      </div>
+      <div class="qa-card">
+        <p class="qa-q">Q2: “How are AI tokens and CoT controlled so costs don’t explode?”</p>
+        <p class="qa-a">We keep prompts compact (JSON scripts instead of images), run <strong>zero-token code fixes</strong> (<code>fixSizes</code>, <code>autoFixDoors</code>) before any repair call, cap repairs at 3 rounds, and handle live edits as tiny surgical ops (or 0-token regex via <code>quickOps</code>). A full 3-concept house costs roughly <strong>$0.03–$0.07 (~PKR 10–20)</strong>.</p>
+      </div>
+      <div class="qa-card">
+        <p class="qa-q">Q3: “What happens if Gemini goes down or fails all 3 repair rounds?”</p>
+        <p class="qa-a">Two safety nets: first, <code>gemini.js</code> has automatic model fallback + exponential backoff retries; second, <code>shared/templates.js</code> always generates and verifies two pure-code baseline layouts (stair left &amp; stair right), so the demo and studio never break even with zero AI.</p>
+      </div>
+      <div class="qa-card">
+        <p class="qa-q">Q4: “Are these legally approved municipal drawings?”</p>
+        <p class="qa-a">No — we’re transparent about scope. Pakland.ai solves the painful 1–3 week concept &amp; sales-meeting bottleneck by delivering checked 2D plans, 3D models, cost estimates, and DXF files in ~1 minute. A licensed architect and structural engineer still sign the final authority drawings.</p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const SCENARIOS = {
+      typical: {
+        calls: 9,
+        callsSub: '1 plan + 3 draft + 4 repair + 1 review',
+        inK: 21.9, cotK: 15.1, outK: 7.5,
+        usd: '$0.05', pkr: '~14 PKR',
+        rows: [
+          ['Brief + Knowledge + Templates', '0', '—', '0', '0', '0'],
+          ['Lead Architect (planConcepts)', '1', '0.9', '0.9k', '0.8k', '0.3k'],
+          ['3 Parallel Designers (A, B, C)', '3', '0.8', '7.2k', '6.3k', '2.8k'],
+          ['Geometry Engine + Auto-Fix', '0', '—', '0', '0', '0'],
+          ['Grounded Repair Loop (avg 4)', '4', '0.3', '12.4k', '7.2k', '4.0k'],
+          ['Senior Architect Reviewer', '1', '0.4', '1.4k', '0.8k', '0.4k'],
+        ]
+      },
+      clean: {
+        calls: 5,
+        callsSub: '1 plan + 3 draft + 0 repair + 1 review',
+        inK: 9.5, cotK: 7.9, outK: 3.5,
+        usd: '$0.02', pkr: '~6 PKR',
+        rows: [
+          ['Brief + Knowledge + Templates', '0', '—', '0', '0', '0'],
+          ['Lead Architect (planConcepts)', '1', '0.9', '0.9k', '0.8k', '0.3k'],
+          ['3 Parallel Designers (A, B, C)', '3', '0.8', '7.2k', '6.3k', '2.8k'],
+          ['Geometry Engine + Auto-Fix', '0', '—', '0', '0', '0'],
+          ['Grounded Repair Loop', '0', '—', '0', '0', '0'],
+          ['Senior Architect Reviewer', '1', '0.4', '1.4k', '0.8k', '0.4k'],
+        ]
+      },
+      heavy: {
+        calls: 14,
+        callsSub: '1 plan + 3 draft + 9 max repairs + 1 review',
+        inK: 37.4, cotK: 24.1, outK: 12.5,
+        usd: '$0.09', pkr: '~25 PKR',
+        rows: [
+          ['Brief + Knowledge + Templates', '0', '—', '0', '0', '0'],
+          ['Lead Architect (planConcepts)', '1', '0.9', '0.9k', '0.8k', '0.3k'],
+          ['3 Parallel Designers (A, B, C)', '3', '0.8', '7.2k', '6.3k', '2.8k'],
+          ['Geometry Engine + Auto-Fix', '0', '—', '0', '0', '0'],
+          ['Grounded Repair Loop (max 9)', '9', '0.3', '27.9k', '16.2k', '9.0k'],
+          ['Senior Architect Reviewer', '1', '0.4', '1.4k', '0.8k', '0.4k'],
+        ]
+      },
+      edit_fast: {
+        calls: 0,
+        callsSub: '100% local JS via quickOps()',
+        inK: 0, cotK: 0, outK: 0,
+        usd: '$0.00', pkr: '0 PKR',
+        rows: [
+          ['quickOps() Regex Parser', '0', '—', '0', '0', '0'],
+          ['applyOps() Script Patch', '0', '—', '0', '0', '0'],
+          ['settle() Geometry Re-check', '0', '—', '0', '0', '0'],
+        ]
+      },
+      edit_ai: {
+        calls: 1,
+        callsSub: '1 surgical aiOps() call (+1 if needed)',
+        inK: 3.1, cotK: 0.9, outK: 0.3,
+        usd: '$0.004', pkr: '~1 PKR',
+        rows: [
+          ['aiOps() Surgical Patch', '1', '0.2', '3.1k', '0.9k', '0.3k'],
+          ['applyOps() + settle() Check', '0', '—', '0', '0', '0'],
+          ['Diff & Refuse if Broken', '0', '—', '0', '0', '0'],
+        ]
+      }
+    };
+
+    const ENGINES = [
+      {
+        id: 'card-brief',
+        step: '01',
+        type: 'js',
+        badge: '0 TOKENS · JS',
+        title: 'Brief Parser Engine',
+        file: 'shared/brief.js → parseBrief()',
+        chips: ['Deterministic', '< 2 ms', '3–20 Marla + Commercial'],
+        bullets: [
+          'Parses plain words (“7 marla, double storey, 4 bedrooms, car porch”) without calling any LLM.',
+          'Converts Pakistani marla sizes into exact frontage × depth feet and extracts room counts.',
+          'Supports both residential homes and commercial/institutional programmes.'
+        ],
+        pitch: '“First, our zero-token Brief Parser reads plain English or Urdu-English descriptions and turns marla counts and room requests into a strict requirements object in under 2 milliseconds.”',
+        qa: 'Why no AI here? Deterministic rules mean predictable plot math, zero latency, and zero wasted tokens before design even begins.'
+      },
+      {
+        id: 'card-knowledge',
+        step: '02',
+        type: 'js',
+        badge: '0 TOKENS · RAG RULES',
+        title: 'Pakistan Knowledge Engine',
+        file: 'shared/knowledge.js + applyKnowledge()',
+        chips: ['LDA / CDA / DHA', 'Setbacks Applied', 'Buildable Envelope'],
+        bullets: [
+          'Retrieves Pakistani building rules matched to the brief’s authority and plot size.',
+          'Subtracts front, rear, and side setbacks in code to produce the exact buildable envelope.',
+          'Injects compact retrieved rules into Gemini’s prompt as grounded context.'
+        ],
+        pitch: '“Before AI touches the plot, our Knowledge Engine applies local Pakistani setbacks so Gemini only designs inside the legal buildable envelope — never over the front setback.”',
+        qa: 'Do rules block the client? Rules provide regional context and setbacks, while the client’s explicit room words always take priority.'
+      },
+      {
+        id: 'card-templates',
+        step: '03',
+        type: 'ok',
+        badge: '0 TOKENS · SAFETY NET',
+        title: 'Template Baseline Engine',
+        file: 'shared/templates.js → templateScript()',
+        chips: ['Stair Left (TA)', 'Stair Right (TB)', 'Offline Fallback'],
+        bullets: [
+          'Procedurally builds two already-passing JSON house scripts (TA & TB) in pure code.',
+          'Feeds TA to Gemini as a proven structural reference so Concept A starts from valid geometry.',
+          'Guarantees the app still works and demos smoothly even if the Gemini API is down.'
+        ],
+        pitch: '“We also generate two verified code templates in milliseconds. They act both as a reference baseline for Gemini and as a zero-downtime safety net.”',
+        qa: 'How does the user know if a plan is a template vs AI? Every candidate is explicitly labelled by source ("ai" vs "template") and AI passing plans rank first.'
+      },
+      {
+        id: 'card-architect',
+        step: '04',
+        type: 'ai',
+        badge: '~0.9k IN / ~0.3k OUT + CoT',
+        title: 'Lead Architect Agent',
+        file: 'server/src/designer.js → planConcepts()',
+        chips: ['1 Gemini Call', 'Temp 0.9', 'JSON Mode'],
+        bullets: [
+          'High-creativity call (temperature 0.9) acting as a senior architect briefing 3 junior designers.',
+          'Proposes 3 distinct spatial strategies tailored to the plot, climate, and retrieved rules.',
+          'Falls back cleanly to default strategies (Refined Baseline, Spine Corridor, Courtyard) on error.'
+        ],
+        pitch: '“Next, a Lead Architect AI call plans three genuinely different spatial strategies — like a spine corridor vs. a central courtyard — so the buyer sees real variety.”',
+        qa: 'Why separate planning from drafting? Splitting strategy (temp 0.9) from drafting (temp 0.8) prevents all 3 parallel concepts from looking identical.'
+      },
+      {
+        id: 'card-designers',
+        step: '05',
+        type: 'ai',
+        badge: '3× (~2.4k IN / ~0.9k OUT + CoT)',
+        title: '3 Parallel Designer Agents',
+        file: 'server/src/designer.js → designConcept()',
+        chips: ['Promise.allSettled', 'Temp 0.8', 'gemini-2.5-flash'],
+        bullets: [
+          'Runs Concepts A, B, and C concurrently so 3 houses take the wall-clock time of 1.',
+          'Uses Gemini 2.5 Flash internal CoT to plan rows, column splits, furniture, and door targets.',
+          'Outputs a compact JSON layout script — never raw pixels or brittle coordinates.'
+        ],
+        pitch: '“Three Designer Agents run in parallel using Gemini 2.5 Flash. Each thinks through room adjacency via internal Chain-of-Thought and outputs a compact JSON layout script.”',
+        qa: 'Why JSON rows & columns instead of x/y coordinates? Row/column scripts scale cleanly to the exact plot width and depth, eliminating floating-point gaps and overlaps.'
+      },
+      {
+        id: 'card-geometry',
+        step: '06',
+        type: 'js',
+        badge: '0 TOKENS · ZERO AI',
+        title: 'Geometry & Auto-Fix Engine',
+        file: 'shared/engine.js + shared/furniture.js',
+        chips: ['7 Physical Checks', 'fixSizes()', 'autoFixDoors()'],
+        bullets: [
+          'Builds real walls, doors, windows, and furniture clearances; checks 7 physical laws.',
+          'Checks: ≥3 ft shared walls, walkability, daylight, min room sizes, stair stacking, overhangs, counts.',
+          'Runs zero-token code repairs (fixSizes + autoFixDoors) before spending any AI repair tokens.'
+        ],
+        pitch: '“This is our moat: a pure-code Geometry Engine with zero AI. It walks the house like a person, checks 7 physical rules, and even auto-fixes minor door or size issues for free.”',
+        qa: 'Does this run on the browser too? Yes! Because it lives in shared/, both the Node server and React client run the exact same validator.'
+      },
+      {
+        id: 'card-repair',
+        step: '07',
+        type: 'ai',
+        badge: '0–3 ROUNDS · ~3.1k IN + CoT',
+        title: 'Grounded Repair Loop',
+        file: 'server/src/designer.js → geometryText()',
+        chips: ['Temp 0.3', 'External Spatial CoT', 'Best-Kept'],
+        bullets: [
+          'Only fires if the engine still finds issues after code auto-fixes (capped at 3 rounds).',
+          'Sends Gemini exact built x/y coordinates & shared-wall lengths (geometryText) + issue list.',
+          'Low temperature (0.3) keeps working rooms intact; tracks and keeps the lowest-issue script.'
+        ],
+        pitch: '“If problems remain, we feed the exact built geometry — who touches whom in feet — back to Gemini at low temperature. That external spatial CoT lets it fix real bugs in 1–2 rounds.”',
+        qa: 'What if a repair makes things worse? We compare issue counts after every round and only replace best if the new layout has equal or fewer problems.'
+      },
+      {
+        id: 'card-reviewer',
+        step: '08',
+        type: 'ai',
+        badge: '1 CALL · ~1.4k IN / ~0.4k OUT',
+        title: 'Senior Architect Reviewer',
+        file: 'server/src/designer.js → review()',
+        chips: ['Temp 0.4', 'Score / 10', 'Actionable Suggestions'],
+        bullets: [
+          'Ranks all candidates (passing AI first, then fewest issues) and reviews the winner.',
+          'Judges guest vs. family privacy, kitchen size, light, circulation, and retrieved Pakistani rules.',
+          'Returns clickable edit suggestions the user can trigger immediately (“make BED ROOM 2 wider”).'
+        ],
+        pitch: '“Once the best plan passes engineering checks, a strict Reviewer Agent scores it out of 10 on livability and privacy, and suggests one-click improvements.”',
+        qa: 'Why separate engine checks from AI review? Code guarantees physics (buildability); the Reviewer judges human taste (privacy, livability).'
+      },
+      {
+        id: 'card-edits',
+        step: '09',
+        type: 'ok',
+        badge: '0 TOKENS (quick) / 1 CALL (aiOps)',
+        title: 'Live Line-Edit & Export Engine',
+        file: 'shared/ops.js + client/src/lib/export.js',
+        chips: ['Surgical Ops', 'Refuses Broken Edits', 'SVG · 3D · DXF'],
+        bullets: [
+          'Simple size edits run locally via quickOps() in 0 tokens; complex edits emit minimal ops via aiOps() (temp 0.2).',
+          'Re-runs settle() after every edit — automatically refuses any change that breaks the house.',
+          'Renders SVG plans, Three.js 3D model, cost estimate, and AutoCAD DXF from one checked model.'
+        ],
+        pitch: '“During a live buyer meeting, edits don’t regenerate a random house. They apply surgical line operations, re-verify physics, and keep 2D, 3D, cost, and DXF 100% in sync.”',
+        qa: 'How is this different from regenerating? You never lose the rest of the house, it saves ~70% output tokens, and every version is preserved.'
+      }
+    ];
+
+    function setScenario(key, btn) {
+      document.querySelectorAll('.scenario-tabs .pill-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const s = SCENARIOS[key];
+      const total = +(s.inK + s.cotK + s.outK).toFixed(1);
+      document.getElementById('st-calls').textContent = s.calls;
+      document.getElementById('st-calls-sub').textContent = s.callsSub;
+      document.getElementById('st-total').textContent = total === 0 ? '0' : `${total}k`;
+      document.getElementById('st-usd').textContent = s.usd;
+      document.getElementById('st-pkr').textContent = s.pkr;
+      document.getElementById('lbl-in').textContent = total === 0 ? '0' : `${s.inK}k`;
+      document.getElementById('lbl-cot').textContent = total === 0 ? '0' : `${s.cotK}k`;
+      document.getElementById('lbl-out').textContent = total === 0 ? '0' : `${s.outK}k`;
+
+      if (total === 0) {
+        document.getElementById('bar-in').style.width = '0%';
+        document.getElementById('bar-cot').style.width = '0%';
+        document.getElementById('bar-out').style.width = '100%';
+      } else {
+        document.getElementById('bar-in').style.width = `${(s.inK / total) * 100}%`;
+        document.getElementById('bar-cot').style.width = `${(s.cotK / total) * 100}%`;
+        document.getElementById('bar-out').style.width = `${(s.outK / total) * 100}%`;
+      }
+
+      document.getElementById('token-tbody').innerHTML = s.rows.map(r => `
+        <tr>
+          <td><strong>${r[0]}</strong></td>
+          <td class="mono">${r[1]}</td>
+          <td class="mono">${r[2]}</td>
+          <td class="mono">${r[3]}</td>
+          <td class="mono" style="color:${r[4] !== '0' ? '#c8371e' : 'inherit'}">${r[4]}</td>
+          <td class="mono" style="color:${r[5] !== '0' ? '#2f7a45' : 'inherit'}">${r[5]}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderCards() {
+      const grid = document.getElementById('cardsGrid');
+      grid.innerHTML = ENGINES.map(e => {
+        const badgeClass = e.type === 'ai' ? 'ai' : (e.type === 'ok' ? 'ok' : '');
+        const pillClass = e.type === 'ai' ? 'ai' : 'zero';
+        return `
+          <article class="engine-card" id="${e.id}">
+            <div class="card-top">
+              <span class="step-badge ${badgeClass}">STEP ${e.step}</span>
+              <span class="token-pill ${pillClass}">${e.badge}</span>
+            </div>
+            <h3 class="card-title">${e.title}</h3>
+            <div class="card-file">${e.file}</div>
+            <div class="meta-strip">
+              ${e.chips.map(c => `<span class="meta-chip">${c}</span>`).join('')}
+            </div>
+            <ul class="card-list">
+              ${e.bullets.map(b => `<li>${b}</li>`).join('')}
+            </ul>
+            <div class="pitch-drawer">
+              <button class="pitch-toggle" onclick="togglePitch(this)">
+                <span>🎤 Pitch Script &amp; Judge Q&amp;A</span>
+                <span class="chev">Show ▾</span>
+              </button>
+              <div class="pitch-content">
+                <div class="pitch-label">Say this on stage (20 sec)</div>
+                <div>${e.pitch}</div>
+                <div class="pitch-qa">
+                  <div class="pitch-label">If a judge asks</div>
+                  <div>${e.qa}</div>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function togglePitch(btn) {
+      const box = btn.nextElementSibling;
+      const open = box.classList.toggle('open');
+      btn.querySelector('.chev').textContent = open ? 'Hide ▴' : 'Show ▾';
+    }
+
+    let allOpen = false;
+    function toggleAllPitches() {
+      allOpen = !allOpen;
+      document.querySelectorAll('.pitch-content').forEach(el => el.classList.toggle('open', allOpen));
+      document.querySelectorAll('.pitch-toggle .chev').forEach(el => el.textContent = allOpen ? 'Hide ▴' : 'Show ▾');
+      document.getElementById('rehearseBtn').textContent = allOpen ? 'Hide All Pitch Scripts' : 'Show All Pitch Scripts';
+    }
+
+    function scrollToId(id) {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function focusCard(id) {
+      document.querySelectorAll('.engine-card').forEach(c => c.classList.remove('highlight'));
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('highlight');
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const box = el.querySelector('.pitch-content');
+      if (box && !box.classList.contains('open')) {
+        box.classList.add('open');
+        el.querySelector('.chev').textContent = 'Hide ▴';
+      }
+      setTimeout(() => el.classList.remove('highlight'), 2400);
+    }
+
+    renderCards();
+    setScenario('typical', document.querySelector('.scenario-tabs .pill-btn'));
+  </script>
+</body>
+</html>

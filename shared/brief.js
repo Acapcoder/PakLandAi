@@ -62,6 +62,8 @@ export function parseBrief(text = '') {
     [/dining/, 'dining'], [/laundry/, 'laundry'], [/lawn|garden/, 'open'],
   ];
   extras.forEach(([re, v]) => { if (re.test(t)) req.extras.push(v); });
+  if (/basement|tehkhana|teh khana|تہ خانہ|بیسمنٹ/.test(t)) req.basement = true;
+  if (/swimming|pool|تالاب|سوئمنگ/.test(t)) req.pool = true;
 
   if (/two famil|2 famil|joint famil|separate portion/.test(t)) req.notes.push('Two families: each floor gets its own lounge and kitchen where possible.');
   return req;
@@ -74,5 +76,7 @@ export function describeReq(req) {
   if (req.porch === true) bits.push('car porch');
   if (req.porch === false) bits.push('no porch');
   if (req.drawing) bits.push('drawing room');
+  if (req.basement) bits.push('basement');
+  if (req.pool) bits.push('swimming pool');
   return bits.concat(req.extras).join(' · ');
 }

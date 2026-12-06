@@ -71,6 +71,8 @@ export function defaultFurniture(r) {
     case 'porch': return Math.min(r.w, r.h) >= 9.5 && Math.max(r.w, r.h) >= 16 ? ['car'] : [];
     case 'study': return ['desk', 'bookshelf'];
     case 'wash': return ['washing_machine'];
+    case 'theatre': return ['tv_console', 'sofa_3', 'armchair'];
+    case 'parking': return ['car'];
     case 'classroom': return ['teacher_desk', 'whiteboard', 'student_desk'];
     case 'lab': return ['lab_bench', 'lab_bench', 'student_desk'];
     case 'library': return ['shelf', 'shelf', 'shelf', 'reading_table'];

@@ -94,6 +94,8 @@ export function templateScript(req, variant = 'A') {
   }
   let mid = Math.max(12, Math.min(16, D - front - back));
   let lawn = D - front - back - mid;
+  // A pool needs about 12 ft of open lawn: take it from the back and middle bands down to their minimums.
+  if (req.pool) { while (lawn < 12 && (back > 11 || mid > 12 || front > minFront)) { if (back > 11) back -= 0.5; else if (mid > 12) mid -= 0.5; else front -= 0.5; lawn += 0.5; } }
   if (lawn < 6) { mid += lawn; lawn = 0; }
   const stairW = W >= 30 ? 8 : 7, well = 5, kitchenW = 10;
   const porch = req.porch !== false && W >= 25;
@@ -144,7 +146,10 @@ export function templateScript(req, variant = 'A') {
   const backCols = gb ? bedRow(gb, W - kitchenW, 'LOUNGE', 1, back).cols : [];
   backCols.push({ name: 'KITCHEN', type: 'kitchen', width: gb ? kitchenW : W, door: 'LOUNGE' });
   g.push({ depth: back, cols: backCols });
-  if (lawn) g.push({ depth: lawn, cols: [{ name: 'BACK LAWN', type: 'open', width: W }] });
+  if (lawn && req.pool && lawn >= 10) {
+    const pw = Math.max(10, Math.min(W - 6, Math.round(W * 0.6)));
+    g.push({ depth: lawn, cols: [{ name: 'SWIMMING POOL', type: 'pool', width: pw }, { name: 'POOL DECK', type: 'open', width: W - pw }] });
+  } else if (lawn) g.push({ depth: lawn, cols: [{ name: 'BACK LAWN', type: 'open', width: W }] });
   floors.push({ name: 'Ground floor', rows: g });
 
   // Upper floors
@@ -171,6 +176,16 @@ export function templateScript(req, variant = 'A') {
   }
 
   const script = { plot: { width: W, depth: D }, floors };
-  if (variant === 'B') script.floors.forEach((f) => f.rows.forEach((r) => r.cols.reverse()));
+  if (req.basement) {
+    // Basement under the built part: theatre in front, hall with the stair under the main stair, services at the back.
+    const hall = 'BASEMENT HALL';
+    const sw = Math.round(W * 0.4), lw = Math.max(5, Math.round(W * 0.25));
+    script.basement = { rows: [
+      { depth: front, cols: [{ name: 'HOME THEATRE', type: 'theatre', width: W, door: hall }] },
+      { depth: mid, cols: [{ name: 'STAIR', type: 'stair', width: stairW, door: hall }, { name: hall, type: 'corridor', width: W - stairW, door: 'STAIR' }] },
+      { depth: back, cols: [{ name: 'STORE', type: 'store', width: sw, door: hall }, { name: 'LAUNDRY', type: 'laundry', width: lw, door: hall }, { name: 'SERVANT ROOM', type: 'servant', width: W - sw - lw, door: hall }] },
+    ] };
+  }
+  if (variant === 'B') { script.floors.forEach((f) => f.rows.forEach((r) => r.cols.reverse())); script.basement?.rows.forEach((r) => r.cols.reverse()); }
   return script;
 }
