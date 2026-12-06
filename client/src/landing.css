@@ -77,22 +77,6 @@ html:has(.landing) { scroll-behavior: smooth; scroll-padding-top: 72px; }
 /* ---------------------------------------------------------------- hero */
 .hero { position: relative; isolation: isolate; overflow: clip; }
 .hero-bg { position: absolute; inset: -12% -10% -20%; z-index: -1; pointer-events: none; }
-.bp-grid {
-  position: absolute; inset: 0;
-  background-image:
-    linear-gradient(rgba(27, 26, 23, 0.055) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(27, 26, 23, 0.055) 1px, transparent 1px),
-    linear-gradient(rgba(200, 55, 30, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(200, 55, 30, 0.06) 1px, transparent 1px);
-  background-size: 72px 72px, 72px 72px, 18px 18px, 18px 18px;
-  background-position: 0 0, 0 0, 0 0, 0 0;
-  mask-image: radial-gradient(ellipse 68% 62% at 52% 34%, #000 26%, transparent 78%);
-  -webkit-mask-image: radial-gradient(ellipse 68% 62% at 52% 34%, #000 26%, transparent 78%);
-  animation: gridDrift 32s linear infinite;
-}
-@keyframes gridDrift {
-  to { background-position: 72px 72px, 72px 72px, 18px 18px, 18px 18px; }
-}
 .blob { position: absolute; border-radius: 50%; filter: blur(64px); }
 .blob-a {
   width: min(540px, 70vw); height: min(540px, 70vw); right: -6%; top: -14%;
@@ -276,15 +260,6 @@ html:has(.landing) { scroll-behavior: smooth; scroll-padding-top: 72px; }
 
 /* ---------------------------------------------------------------- problem (dark) */
 .ink-panel { background: var(--color-ink); color: #fff; position: relative; overflow: clip; }
-.ink-panel::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
-  background-size: 64px 64px;
-  mask-image: radial-gradient(ellipse 80% 70% at 20% 10%, #000, transparent 72%);
-  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 20% 10%, #000, transparent 72%);
-}
 .pain-stat { position: relative; padding-left: 1rem; border-left: 2px solid rgba(255, 255, 255, 0.16); }
 .pain-stat b {
   display: block;

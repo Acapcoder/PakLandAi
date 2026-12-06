@@ -35,17 +35,17 @@ const CUSTOMERS = [
 ];
 
 const PAINS = [
-  ['1–3 weeks', 'from brief to the first concept, before a single revision'],
-  ['Every change = another round trip', 'a new room, a wider bedroom, a shifted stair, and the file goes back'],
-  ['Buyers can’t read a sketch', 'a line drawing on paper does not sell a house to a family'],
-  ['Generic AI draws impossible houses', 'doors into walls, dark bedrooms, stairs that go nowhere'],
+  ['1–3 weeks', 'to get a first concept'],
+  ['Slow revisions', 'every change = another round trip'],
+  ['Unreadable sketches', 'buyers can’t picture 2D lines'],
+  ['Unbuildable AI', 'doors in walls, dark rooms'],
 ];
 
 const PAYS = [
-  ['Days saved per house', 'One concept, checked, in about a minute. The slow drafting disappears, so a builder can quote more jobs with the same team.'],
-  ['A sale closed in one sitting', 'Show three layouts, a front elevation and a 3D model at the first buyer meeting — and edit them live in plain words.'],
-  ['Revisions that cost nothing', '“Bedroom 2, 3 ft wider.” The engine rebuilds, rechecks and keeps the old version. No new drafting fee, no wait.'],
-  ['CAD files when you need them', 'DXF, PDF, SVG and OBJ export is the paid part an architect or authority submission actually needs.'],
+  ['Days saved per house', 'Three checked concepts in ~1 minute.'],
+  ['Close in one sitting', 'Show 2D, 3D & cost live at the first meeting.'],
+  ['Free live revisions', 'Edit rooms in plain words with zero wait.'],
+  ['CAD-ready export', 'DXF, PDF, SVG & OBJ for authority sign-off.'],
 ];
 
 const BETTER = [
@@ -63,11 +63,11 @@ const CHECKS = [
 ];
 
 const STEPS = [
-  ['Interview', 'The AI architect asks one question at a time in English, اردو or Roman Urdu.'],
-  ['Pakistani rules', 'Setbacks, heights and room programmes for your authority.'],
-  ['3 concepts', 'Three different strategies for your plot, drafted as layout scripts.'],
-  ['Checked by code', 'A geometry engine verifies and repairs every door, room and stair.'],
-  ['See & change', 'Plan, elevation, 3D, render, cost. Edit in plain words.'],
+  ['Interview', 'English, اردو or Roman Urdu'],
+  ['Pakistani rules', 'Setbacks & authority norms'],
+  ['3 concepts', 'Parallel JSON layout scripts'],
+  ['Checked by code', 'Geometry engine verifies all'],
+  ['See & change', 'Plan, 3D, cost & live edits'],
 ];
 
 const SLIDES = [
@@ -186,8 +186,7 @@ function Gallery() {
         <div className="mx-auto w-full max-w-6xl px-5">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="kicker text-brick">What you get</p>
-              <h2 className="q-title mt-2">One design. Five views.</h2>
+              <h2 className="q-title">One design. Five views.</h2>
             </div>
             <p className="dot-label tick-num">{String(index + 1).padStart(2, '0')} / {String(SLIDES.length).padStart(2, '0')}</p>
           </div>
@@ -302,20 +301,14 @@ export default function Landing({ onStart, onLogin, health }) {
 
         <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 pt-12 pb-14 lg:grid-cols-[1.02fr_1fr] lg:gap-10 lg:pt-16 lg:pb-20">
           <div>
-            <span className={`hero-fade badge-live inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${health?.ai ? 'bg-ok-soft text-ok' : 'bg-brick-soft text-brick'}`}>
-              {health?.ai ? 'Live · AI architect online' : 'Live demo · templates on standby'}
-            </span>
-
-            <h1 className="hero-title mt-5 text-[clamp(2.3rem,5.6vw,4.05rem)] leading-[1.02] font-extrabold tracking-[-0.035em]">
+            <h1 className="hero-title text-[clamp(2.3rem,5.6vw,4.05rem)] leading-[1.02] font-extrabold tracking-[-0.035em]">
               <span className="hero-line"><span>Design the</span></span>
               <span className="hero-line"><span className="text-brick">ghar you can</span></span>
               <span className="hero-line"><span>actually build.</span></span>
             </h1>
 
-            <p className="hero-fade mt-6 max-w-xl text-lg leading-relaxed text-muted" data-d="1">
-              An AI architect for Pakistan. Describe your plot in English, اردو or Roman Urdu and
-              get three designs, a 3D model and a cost estimate in about a minute. Every plan is
-              checked by code <span className="font-semibold text-ink">before you see it.</span>
+            <p className="hero-fade mt-5 max-w-md text-base leading-relaxed text-muted" data-d="1">
+              Checked floor plans, 3D models &amp; cost estimates in ~1 minute.
             </p>
 
             <div className="hero-fade mt-7 flex flex-wrap items-center gap-3" data-d="2">
@@ -343,19 +336,9 @@ export default function Landing({ onStart, onLogin, health }) {
       {/* ------------------------------------------------------------ Q1 customer */}
       <section id="who" className="border-y border-line bg-panel">
         <div className="mx-auto max-w-6xl px-5 py-16 lg:py-20">
-          <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
-            <div data-reveal>
-              <p className="kicker text-brick">01 — Who is your customer?</p>
-              <h2 className="q-title mt-3">Who is your customer?</h2>
-            </div>
-            <p className="answer-lede text-muted lg:pb-2" data-reveal data-delay="1">
-              <span className="font-semibold text-ink">Small builders, plot dealers and society sales offices —
-              plus families sitting on a 5 to 20 marla plot.</span> Not big architecture firms. People who
-              design the same houses again and again, and have to sell them in one meeting.
-            </p>
-          </div>
+          <h2 className="q-title" data-reveal>Who is your customer?</h2>
 
-          <div className="deck mt-9">
+          <div className="deck mt-8">
             {CUSTOMERS.map((c, i) => (
               <article key={c.who} className="deck-card" data-reveal data-delay={String(i + 1)}
                 onPointerMove={(e) => {
@@ -364,9 +347,7 @@ export default function Landing({ onStart, onLogin, health }) {
                   e.currentTarget.style.setProperty('--gy', `${e.clientY - r.top}px`);
                 }}>
                 <span className="deck-ico"><Icon name={c.icon} /></span>
-                <p className="text-[11px] font-bold tracking-widest text-brick uppercase">{c.tag}</p>
-                <h3 className="mt-1 text-lg leading-tight font-extrabold">{c.who}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted">{c.body}</p>
+                <h3 className="text-lg leading-tight font-extrabold">{c.who}</h3>
                 <p className="mt-3 flex items-center gap-1.5 border-t border-line pt-3 text-sm font-semibold text-ok">
                   <span>→</span>{c.win}
                 </p>
@@ -381,16 +362,11 @@ export default function Landing({ onStart, onLogin, health }) {
         <div className="relative mx-auto max-w-6xl px-5 py-16 lg:py-20">
           <div className="grid gap-10 lg:grid-cols-[1fr_1.05fr]">
             <div>
-              <p className="kicker text-[#ff9f7c]" data-reveal>02 — What painful problem do they have today?</p>
-              <h2 className="q-title mt-3 text-white" data-reveal data-delay="1">
-                One concept.<br />Two weeks.<br /><span className="text-white/45">And already out of date.</span>
+              <h2 className="q-title text-white" data-reveal data-delay="1">
+                What painful problem<br /><span className="text-white/50">do they have today?</span>
               </h2>
-              <p className="mt-5 max-w-md text-[15px] leading-relaxed text-white/65" data-reveal data-delay="2">
-                A first concept takes one to three weeks and an architect fee. Every change is another round trip.
-                Builders redraw the same plans by hand, and a buyer staring at a sketch cannot picture a home.
-              </p>
 
-              <div className="mt-8 max-w-md space-y-4" data-reveal data-delay="3">
+              <div className="mt-8 max-w-md space-y-4" data-reveal data-delay="2">
                 <div>
                   <div className="mb-1.5 flex items-baseline justify-between text-xs text-white/55">
                     <span className="font-semibold">Today · hand drafting</span><span className="tick-num">1–3 weeks</span>
@@ -410,7 +386,7 @@ export default function Landing({ onStart, onLogin, health }) {
               {PAINS.map(([stat, text], i) => (
                 <li key={stat} className="pain-stat" data-reveal data-delay={String(i + 1)}>
                   <b>{stat}</b>
-                  <p className="mt-1.5 text-sm text-white/60">{text}</p>
+                  <p className="mt-1 text-sm text-white/60">{text}</p>
                 </li>
               ))}
             </ul>
@@ -421,32 +397,14 @@ export default function Landing({ onStart, onLogin, health }) {
       {/* ------------------------------------------------------------ Q3 why pay */}
       <section id="pay" className="bg-paper">
         <div className="mx-auto max-w-6xl px-5 py-16 lg:py-20">
-          <div className="max-w-3xl">
-            <p className="kicker text-brick" data-reveal>03 — Why would they pay for your solution?</p>
-            <h2 className="q-title mt-3" data-reveal data-delay="1">It pays for itself in one meeting.</h2>
-            <p className="answer-lede mt-4 text-muted" data-reveal data-delay="2">
-              Not a prettier picture. Time the builder was going to spend anyway, and a buyer who
-              decides in the room instead of going home to think about it.
-            </p>
-          </div>
+          <h2 className="q-title" data-reveal>Why would they pay for your solution?</h2>
 
-          <div className="mt-9 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {PAYS.map(([t, d], i) => (
               <div key={t} className="card p-5" data-reveal data-delay={String((i % 4) + 1)}>
                 <span className="text-xs font-extrabold text-brick tick-num">0{i + 1}</span>
                 <h3 className="mt-2 text-base leading-snug font-extrabold">{t}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted">{d}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-6 grid gap-4 rounded-2xl border border-line bg-panel p-5 sm:grid-cols-3 sm:items-center" data-reveal>
-            {[['Monthly', 'Unlimited concepts + CAD export for builders & dealers'],
-              ['Per design', 'One design, three revisions, for homeowners'],
-              ['Export', 'DXF · PDF · SVG · OBJ — what submission needs']].map(([t, d]) => (
-              <div key={t} className="border-l-2 border-brick/40 pl-3">
-                <p className="text-[11px] font-bold tracking-widest text-muted uppercase">{t}</p>
-                <p className="mt-1 text-sm font-semibold">{d}</p>
+                <p className="mt-1.5 text-sm text-muted">{d}</p>
               </div>
             ))}
           </div>
@@ -456,54 +414,36 @@ export default function Landing({ onStart, onLogin, health }) {
       {/* ------------------------------------------------------------ Q4 better */}
       <section id="better" className="border-y border-line bg-panel">
         <div className="mx-auto max-w-6xl px-5 py-16 lg:py-20">
-          <div className="max-w-3xl">
-            <p className="kicker text-brick" data-reveal>04 — How is it better than what they use now?</p>
-            <h2 className="q-title mt-3" data-reveal data-delay="1">
-              The AI never draws.<br /><span className="text-brick">Code checks it.</span>
-            </h2>
-            <p className="answer-lede mt-4 text-muted" data-reveal data-delay="2">
-              That one decision is the whole difference. Every other tool — a drafter, a chatbot, an
-              image generator — hands you something nobody verified.
-            </p>
-          </div>
+          <h2 className="q-title" data-reveal>
+            How is it better than<br /><span className="text-brick">what they use now?</span>
+          </h2>
 
-          <div className="vs-grid mt-9">
+          <div className="vs-grid mt-8">
             <div className="vs-card vs-bad" data-reveal>
-              <p className="text-[11px] font-bold tracking-widest text-muted uppercase">What they use now</p>
-              <h3 className="mt-1 text-xl font-extrabold">Sketch, chat or AI image</h3>
+              <h3 className="text-xl font-extrabold">Sketch, chat or AI image</h3>
               <div className="mt-3">
-                {[['Hand drafting takes 1–3 weeks per revision.'],
-                  ['AI images give you a pretty house that cannot be built.'],
-                  ['Doors land in walls, bedrooms end up with no window.'],
-                  ['Plan, elevation and 3D are drawn separately, so they disagree.'],
-                  ['No room counts, no cost, no CAD file you can submit.']].map(([t]) => (
+                {[['1–3 weeks per revision'],
+                  ['AI images draw unbuildable houses'],
+                  ['Doors in walls, windowless rooms'],
+                  ['2D, elevation & 3D out of sync'],
+                  ['No cost estimate or CAD file']].map(([t]) => (
                   <div className="vs-row" key={t}><span className="mark no">✕</span><span className="strike">{t}</span></div>
                 ))}
               </div>
             </div>
 
             <div className="vs-card vs-good" data-reveal data-delay="1">
-              <p className="text-[11px] font-bold tracking-widest text-[#ff9f7c] uppercase">With Pakland.ai</p>
-              <h3 className="mt-1 text-xl font-extrabold">Checked, then shown</h3>
+              <h3 className="text-xl font-extrabold">With Pakland.ai</h3>
               <div className="mt-3">
-                {[['One checked concept in about a minute, edited live in plain words.'],
-                  ['The AI writes a layout script — geometry code builds the house.'],
-                  ['Every door, window, stair and room count is verified before you see it.'],
-                  ['Plan, elevation, 3D and cost all come from the same checked model.'],
-                  ['DXF, PDF, SVG, OBJ export plus a PKR cost estimate.']].map(([t]) => (
+                {[['3 checked concepts in ~1 minute'],
+                  ['AI writes script · code checks physics'],
+                  ['Every door, window & stair verified'],
+                  ['2D, 3D, elevation & cost from 1 model'],
+                  ['DXF, PDF, SVG, OBJ & PKR cost']].map(([t]) => (
                   <div className="vs-row" key={t}><span className="mark yes">✓</span><span className="text-white/85">{t}</span></div>
                 ))}
               </div>
             </div>
-          </div>
-
-          <div className="mt-6 grid gap-4 sm:grid-cols-2" data-reveal>
-            {BETTER.map(([t, d]) => (
-              <div key={t} className="rounded-xl border border-line bg-paper p-4">
-                <p className="flex items-center gap-2 text-sm font-extrabold"><span className="text-ok">✓</span>{t}</p>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted">{d}</p>
-              </div>
-            ))}
           </div>
         </div>
       </section>
@@ -514,15 +454,7 @@ export default function Landing({ onStart, onLogin, health }) {
       {/* ------------------------------------------------------------ how + checks */}
       <section id="how" className="border-y border-line bg-panel">
         <div className="mx-auto max-w-6xl px-5 py-16 lg:py-20">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div data-reveal>
-              <p className="kicker text-brick">Under the hood</p>
-              <h2 className="q-title mt-2">Brief in. Checked design out.</h2>
-            </div>
-            <p className="max-w-sm text-sm text-muted" data-reveal data-delay="1">
-              Five steps, no black box: every drawing is made from one model that already passed.
-            </p>
-          </div>
+          <h2 className="q-title" data-reveal>Brief in. Checked design out.</h2>
 
           <ol className="rail mt-8">
             {STEPS.map(([t, d], i) => (
@@ -532,7 +464,7 @@ export default function Landing({ onStart, onLogin, health }) {
                   <span className="text-xs font-extrabold tick-num opacity-60">0{i + 1}</span>
                 </div>
                 <b className="mt-2 block text-sm">{t}</b>
-                <p className={`mt-1 text-xs leading-relaxed ${i === 3 ? 'text-white/65' : 'text-muted'}`}>{d}</p>
+                <p className={`mt-1 text-xs ${i === 3 ? 'text-white/65' : 'text-muted'}`}>{d}</p>
               </li>
             ))}
           </ol>
@@ -544,11 +476,6 @@ export default function Landing({ onStart, onLogin, health }) {
               ))}
             </div>
           </div>
-
-          <p className="mt-4 text-xs text-muted" data-reveal>
-            Honest scope: software CAD checking, not a structural certificate. A licensed architect and engineer
-            still sign the final drawings — Pakland.ai shortens the way to the first good concept.
-          </p>
         </div>
       </section>
 
@@ -556,13 +483,9 @@ export default function Landing({ onStart, onLogin, health }) {
       <section id="pricing" className="border-b border-line bg-paper">
         <div className="mx-auto max-w-6xl px-5 py-16 lg:py-20">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-2xl" data-reveal>
-              <p className="kicker text-brick">Transparent Pricing · Free to Tier 3</p>
-              <h2 className="q-title mt-2">All features unlocked in Free.<br /><span className="text-muted">Only usage scales.</span></h2>
-              <p className="mt-3 text-sm leading-relaxed text-muted">
-                Grounded in real Gemini token rates (~PKR 15 per 3-concept checked house). Free users get 2D SVG, 3D viewer, live edits, cost estimates, DXF export, and photoreal renders with a monthly usage limit.
-              </p>
-            </div>
+            <h2 className="q-title" data-reveal>
+              All features unlocked in Free.<br /><span className="text-muted">Only usage scales.</span>
+            </h2>
             <div className="inline-flex rounded-lg border border-line bg-panel p-1 text-xs font-bold">
               <button
                 type="button"
@@ -600,9 +523,8 @@ export default function Landing({ onStart, onLogin, health }) {
                   </span>
                 </div>
                 <h3 className="mt-2 text-lg font-extrabold">{p.name}</h3>
-                <p className="mt-1 text-xs text-muted">{p.tagline}</p>
 
-                <div className="mt-4 flex items-baseline gap-1">
+                <div className="mt-3 flex items-baseline gap-1">
                   <span className="text-3xl font-extrabold tracking-tight tick-num">{formatPrice(p)}</span>
                   <span className="text-xs font-semibold text-muted">{p.period}</span>
                 </div>
@@ -622,15 +544,6 @@ export default function Landing({ onStart, onLogin, health }) {
                   </div>
                 </div>
 
-                <ul className="mt-4 flex-1 space-y-2 text-xs text-ink/85">
-                  {p.highlights.map((h) => (
-                    <li key={h} className="flex items-start gap-2">
-                      <span className="font-bold text-ok">✓</span>
-                      <span>{h}</span>
-                    </li>
-                  ))}
-                </ul>
-
                 <button
                   type="button"
                   onClick={() => onStart(p.id)}
@@ -648,11 +561,7 @@ export default function Landing({ onStart, onLogin, health }) {
       <section className="cta" ref={cta}>
         <div className="cta-inner mx-auto flex max-w-6xl flex-col items-start justify-between gap-7 px-5 py-16 md:flex-row md:items-center lg:py-20">
           <div data-reveal>
-            <p className="kicker text-[#ff9f7c]">Start now</p>
-            <h2 className="cta-title mt-3">Checked <span className="shine">before</span> you see it.</h2>
-            <p className="mt-3 max-w-md text-white/65">
-              Type one line about your plot. See three checked layouts in about a minute — free.
-            </p>
+            <h2 className="cta-title">Checked <span className="shine">before</span> you see it.</h2>
           </div>
           <div className="flex flex-wrap gap-3" data-reveal data-delay="1">
             <button className="btn-primary px-6! py-3.5! text-base" onClick={() => onStart('free')}>Design my building →</button>
