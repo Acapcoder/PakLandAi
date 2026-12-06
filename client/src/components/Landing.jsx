@@ -504,7 +504,7 @@ export default function Landing({ onStart, onLogin, health }) {
             </div>
           </div>
 
-          <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-8 grid gap-5 md:grid-cols-3">
             {PLANS.map((p) => (
               <div
                 key={p.id}

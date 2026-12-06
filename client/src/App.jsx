@@ -133,7 +133,7 @@ export default function App() {
               </div>
               <button type="button" className="btn-ghost !py-1" onClick={() => setShowPlans(false)}>✕</button>
             </div>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-5 grid gap-4 md:grid-cols-3">
               {PLANS.map((p) => {
                 const currentPlan = p.id === activePlan.id;
                 return (
