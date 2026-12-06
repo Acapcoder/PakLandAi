@@ -21,20 +21,27 @@ function bedRow(n, W, door, startIdx, depth) {
 // Commercial / institutional layout from a programme (req.program comes from the knowledge base or the interview).
 // Each floor: front rooms | full-width corridor | back rooms with the stair (and lift) stacked at one end.
 const CMIN = { classroom: 14, lab: 12, library: 12, ward: 11, icu: 12, ot: 14, consult: 9, nurse: 6, pharmacy: 8, gym: 15, changing: 7, toilet: 6, cafe: 10, staff: 10, office: 9, reception: 10, waiting: 10, store: 5 };
-const GROUND_FIRST = ['reception', 'waiting', 'pharmacy', 'consult', 'cafe', 'office', 'gym', 'changing'];
-export function commercialScript(req, variant = 'A', tight = false) {
-  const W = req.plot.width, D = req.plot.depth, F = Math.max(1, Math.min(4, req.floors || 2));
+const CAREA = { classroom: 290, lab: 230, library: 250, ward: 200, gym: 360, cafe: 150, ot: 250, icu: 190, reception: 120, waiting: 140, consult: 95, pharmacy: 90, toilet: 55, nurse: 60 };
+const GROUND_FIRST = ['reception', 'waiting', 'pharmacy', 'consult', 'lab', 'cafe', 'office', 'gym', 'changing'];
+export function commercialScript(req, variant = 'A', tight = false, forcedFloors = null) {
+  const W = req.plot.width, D = req.plot.depth;
+  const maxF = Math.max(1, Math.min(4, Math.floor(((req.site?.maxHeight || 45) - 2.5) / 11) || 3));
+  const F = Math.max(1, Math.min(maxF, forcedFloors || req.floors || 2));
   const corr = /hospital|clinic|school|nursing|college/i.test(req.building || '') ? 7 : 6;
-  const back = Math.max(12, Math.round((D - corr) / 2));
-  const front = D - corr - back;
-  const stairW = 9, liftW = F > 1 ? 6 : 0;
+  const back = Math.max(14, Math.round((D - corr) / 2));
+  const front = Math.max(12, D - corr - back);
+  const stairW = F > 1 ? 8 : 0, liftW = F > 1 && W >= 36 ? 6 : 0;
   // Expand the programme into units, one per room.
   const units = [];
   (req.program || []).forEach((p) => { for (let i = 0; i < (+p.count || 1); i++) units.push({ type: p.type, name: (+p.count || 1) > 1 ? `${p.name} ${i + 1}` : p.name }); });
   units.sort((a, b) => (GROUND_FIRST.includes(b.type) ? 1 : 0) - (GROUND_FIRST.includes(a.type) ? 1 : 0));
   const toilets = units.filter((u) => u.type === 'toilet');
   let rest = units.filter((u) => u.type !== 'toilet');
-  const wOf = (u, depth) => tight ? (CMIN[u.type] || 9) : Math.max(CMIN[u.type] || 9, Math.ceil(({ classroom: 300, lab: 240, library: 260, ward: 200, gym: 380, cafe: 150, ot: 260, icu: 200 }[u.type] || 0) / depth));
+  const wOf = (u, depth) => {
+    const minW = CMIN[u.type] || 8;
+    const areaW = CAREA[u.type] ? Math.ceil(CAREA[u.type] / Math.max(depth, 10)) : 0;
+    return tight ? Math.max(minW, areaW) : Math.max(minW, Math.ceil((areaW || minW) * 1.05));
+  };
   const fill = (avail, depth, pool) => {
     const cols = [];
     let used = 0;
@@ -53,28 +60,39 @@ export function commercialScript(req, variant = 'A', tight = false) {
     if (i === 0) {
       const rec = rest.find((u) => u.type === 'reception') || { type: 'reception', name: 'RECEPTION' };
       rest = rest.filter((u) => u !== rec);
-      const rw = Math.max(12, Math.min(20, Math.round(W * 0.3)));
+      const rw = Math.max(10, Math.min(18, Math.round(W * 0.28)));
       frontCols = [{ ...rec, width: rw, door: 'STREET' }, ...fill(W - rw, front, rest)];
     } else frontCols = fill(W, front, rest);
     if (!frontCols.length) frontCols = [{ name: i ? `TERRACE ${i}` : 'ENTRANCE LOBBY', type: i ? 'terrace' : 'lobby', width: W }];
-    // back row: stair, lift, a toilet if any are left, then rooms
-    const core = [{ name: 'STAIR', type: 'stair', width: stairW }];
+    // back row: stair/lift (only if multi-storey), a toilet if any are left, then remaining rooms
+    const core = [];
+    if (stairW) core.push({ name: 'STAIR', type: 'stair', width: stairW });
     if (liftW) core.push({ name: 'LIFT', type: 'lift', width: liftW });
     const t = toilets.shift();
-    if (t) core.push({ ...t, width: 7 });
+    if (t) core.push({ ...t, width: Math.max(6, Math.ceil(55 / Math.max(back, 10))) });
+    // If this is the last floor and more toilets remain, place them too
+    if (i === F - 1) {
+      while (toilets.length) {
+        const tw = Math.max(6, Math.ceil(55 / Math.max(back, 10)));
+        if (core.reduce((s, c) => s + c.width, 0) + tw > W - 8) break;
+        core.push({ ...toilets.shift(), width: tw });
+      }
+    }
     const coreW = core.reduce((s, c) => s + c.width, 0);
-    let backCols = fill(W - coreW, back, rest);
-    if (!backCols.length) { if (W - coreW >= 5) backCols = [{ name: `STORE ${i + 1}`, type: 'store', width: W - coreW }]; else core[core.length - 1].width += W - coreW; }
-    // spare toilets on the last floor go with the core
+    let backCols = fill(Math.max(0, W - coreW), back, rest);
+    if (!backCols.length && W - coreW >= 5) backCols = [{ name: `STORE ${i + 1}`, type: 'store', width: W - coreW }];
+    else if (!backCols.length && core.length) core[core.length - 1].width += Math.max(0, W - coreW);
     const rows = [
       { depth: front, cols: frontCols },
       { depth: corr, cols: [{ name: hall, type: 'corridor', width: W, door: i === 0 ? frontCols[0].name : 'STAIR' }] },
       { depth: back, cols: [...core, ...backCols] },
     ];
-    rows.forEach((r, ri) => r.cols.forEach((c) => { if (!c.door && ri !== 1 && c.type !== 'terrace') c.door = hall; if (c.type === 'terrace') c.door = hall; }));
+    rows.forEach((r, ri) => r.cols.forEach((c) => { if (!c.door && ri !== 1) c.door = hall; }));
     floors.push({ name: i === 0 ? 'Ground floor' : `Floor ${i}`, rows });
   }
-  if ((rest.length || toilets.length) && !tight) return commercialScript(req, variant, true);
+  if ((rest.length || toilets.length) && !tight) return commercialScript(req, variant, true, F);
+  // If the full programme still doesn't fit on F floors, automatically add a floor (up to maxF) like a practical architect.
+  if ((rest.length || toilets.length) && F < maxF) return commercialScript(req, variant, true, F + 1);
   const script = { plot: { width: W, depth: D }, floors };
   if (variant === 'B') script.floors.forEach((f) => f.rows.forEach((r) => r.cols.reverse()));
   return script;

@@ -92,7 +92,7 @@ ${kbText(req)}`, { temperature: 0.9 });
 const reqText = (req) => req.kind === 'commercial' ? `CLIENT REQUIREMENTS: ${req.building}.
 Plot (buildable): width ${req.plot.width} ft, depth ${req.plot.depth} ft. Floors: ${req.floors}.
 ROOM PROGRAMME (every item must appear, each as its own room of that type, names may get a number suffix): ${(req.program || []).map((p) => `${p.count} x ${p.name} (type ${p.type})`).join('; ')}.
-COMMERCIAL RULES: no kitchen or bedrooms needed. Public circulation through reception, waiting and corridor types. Wide corridors (6-7 ft). Put reception at the street with door STREET. Stack toilets, stair and lift on every floor. Ground floor: public-facing rooms (reception, waiting, OPD, pharmacy, cafe). Upper floors: wards, OT, ICU, classrooms, labs, gym floors.${req.boundary?.guardRoom ? ' Leave space for a guard room near the gate.' : ''}` : `CLIENT REQUIREMENTS: ${describeReq(req)}.
+COMMERCIAL RULES: no kitchen or bedrooms needed. Public circulation through reception, waiting and corridor types. Wide corridors (6-7 ft). Put reception at the street with door STREET. CRITICAL: NEVER stack two rows of rooms on the same side of a corridor (every room MUST directly touch the corridor row, and every consult/ward/classroom/office room MUST touch the front edge, back edge, or an OTS light well). If the programme cannot fit on 1 floor, expand to 2-3 floors and stack STAIR (and LIFT) in the same position on every floor. Ground floor: public-facing rooms (reception, waiting, OPD, pharmacy, lab, cafe). Upper floors: wards, nurse station, OT, ICU, classrooms, labs, gym floors.${req.boundary?.guardRoom ? ' Leave space for a guard room near the gate.' : ''}` : `CLIENT REQUIREMENTS: ${describeReq(req)}.
 Plot: width ${req.plot.width} ft, depth ${req.plot.depth} ft. Floors: ${req.floors}. Bedrooms: ${req.bedrooms}${req.bedroomsPerFloor ? ` (${req.bedroomsPerFloor} on every floor)` : ''}.
 ${req.attachedBaths ? 'Every bedroom needs its own attached bath.' : ''} ${req.porch === true ? 'Include a car porch at the front.' : req.porch === false ? 'No car porch.' : ''} ${req.drawing ? 'Include a drawing room for guests near the entrance.' : ''}
 ${req.extras.length ? `Also include: ${req.extras.join(', ')}.` : ''} The ground floor needs a kitchen.${req.basement ? ' Include a BASEMENT (top-level "basement" key).' : ''}${req.pool ? ' Include a SWIMMING POOL (type pool) in the back lawn.' : ''}`;
@@ -123,12 +123,23 @@ function fixSizes(script, req) {
   let cur = normalize(script);
   let res = evaluate(cur, req);
   const fixes = [];
-  for (const iss of res.issues.filter((i) => /is only .* across/.test(i.msg) && i.room)) {
+  for (const iss of res.issues.filter((i) => (/is only .* across/.test(i.msg) || /needs at least \d+ sq ft/.test(i.msg)) && i.room)) {
     const room = res.layout.floors[iss.floor]?.rooms.find((x) => x.name === iss.room);
-    const min = MIN[room?.type]?.[0];
+    const min = MIN[room?.type];
     if (!room || !min) continue;
-    const side = room.w <= room.h ? 'width' : 'depth';
-    const by = Math.ceil((min - Math.min(room.w, room.h)) * 2) / 2;
+    let side = room.w <= room.h ? 'width' : 'depth';
+    let by = 0;
+    if (/is only .* across/.test(iss.msg)) {
+      by = Math.ceil((min[0] - Math.min(room.w, room.h)) * 2) / 2;
+    } else {
+      const m = iss.msg.match(/needs at least (\d+) sq ft/);
+      const targetArea = m ? +m[1] : min[1];
+      const needW = Math.ceil((targetArea / Math.max(room.h, 8) - room.w) * 2) / 2;
+      const needD = Math.ceil((targetArea / Math.max(room.w, 8) - room.h) * 2) / 2;
+      if (needW > 0 && needW <= 8) { side = 'width'; by = needW; }
+      else if (needD > 0 && needD <= 8) { side = 'depth'; by = needD; }
+    }
+    if (by <= 0) continue;
     try {
       const next = applyOps(cur, [{ op: 'resize', floor: iss.floor, room: iss.room, side, by }]).script;
       const r2 = evaluate(next, req);
@@ -238,6 +249,10 @@ export async function generate(brief, progress = () => {}, preset = null) {
   progress(`[Knowledge] Setbacks applied (${req.site.rule}): front ${req.site.front} ft, rear ${req.site.rear} ft, sides ${req.site.side} ft → buildable ${req.plot.width} × ${req.plot.depth} ft`);
   const candidates = [];
   const tplA = templateScript(req, 'A');
+  if (req.kind === 'commercial' && tplA.floors.length > (req.floors || 1)) {
+    progress(`[Architect] Programme needs ${tplA.floors.length} floors on this plot — expanded from ${req.floors || 1} to ${tplA.floors.length} floors so every room fits cleanly`);
+    req.floors = tplA.floors.length;
+  }
 
   if (aiEnabled()) {
     progress('[Architect] Planning three concepts for this brief and these rules');
