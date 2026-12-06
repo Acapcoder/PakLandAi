@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { Logo } from '../App.jsx';
+import LegalModal from './LegalModal.jsx';
 import { PLANS, getPlan } from '../../../shared/plans.js';
 
 export default function Auth({ onAuth, initialMode = 'login', initialPlan = 'free', onBack }) {
@@ -8,6 +9,7 @@ export default function Auth({ onAuth, initialMode = 'login', initialPlan = 'fre
   const [f, setF] = useState({ name: '', company: '', email: '', password: '', plan: initialPlan || 'free' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [legalDoc, setLegalDoc] = useState(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
   useEffect(() => {
@@ -98,8 +100,15 @@ export default function Auth({ onAuth, initialMode = 'login', initialPlan = 'fre
               {mode === 'login' ? 'Create an account' : 'Log in'}
             </button>
           </p>
+          <p className="mt-4 text-center text-[11px] text-muted">
+            By continuing, you agree to our{' '}
+            <button type="button" className="underline hover:text-ink" onClick={() => setLegalDoc('terms')}>Terms &amp; Conditions</button>
+            {' '}and{' '}
+            <button type="button" className="underline hover:text-ink" onClick={() => setLegalDoc('privacy')}>Privacy Policy</button>.
+          </p>
         </form>
       </section>
+      {legalDoc && <LegalModal doc={legalDoc} onSwitch={setLegalDoc} onClose={() => setLegalDoc(null)} />}
     </div>
   );
 }

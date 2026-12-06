@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { api } from '../lib/api.js';
 import { PLANS, getPlan } from '../../../shared/plans.js';
+import LegalModal from './LegalModal.jsx';
 
-export default function BillingModal({ user, onClose, onUpdated }) {
+export default function BillingModal({ user, initialTab = 'plans', onClose, onUpdated }) {
   const activePlan = getPlan(user?.plan);
-  const [tab, setTab] = useState('plans'); // 'plans' | 'settings'
+  const [tab, setTab] = useState(initialTab); // 'plans' | 'settings'
   const [confirmPlan, setConfirmPlan] = useState(null);
   const [receipt, setReceipt] = useState(null);
+  const [legalDoc, setLegalDoc] = useState(null);
   const [busy, setBusy] = useState(false);
   const [savedMsg, setSavedMsg] = useState('');
   const [err, setErr] = useState('');
@@ -77,6 +79,23 @@ export default function BillingModal({ user, onClose, onUpdated }) {
       const d = await api('/api/billing/settings', { method: 'POST', body: billing });
       if (d.user) onUpdated(d.user);
       setSavedMsg('Billing settings saved.');
+    } catch (e2) {
+      setErr(e2.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const unsubscribe = async () => {
+    setErr('');
+    setSavedMsg('');
+    setBusy(true);
+    try {
+      const nextBilling = { ...billing, autoRenew: false };
+      setBilling(nextBilling);
+      const d = await api('/api/billing/plan', { method: 'POST', body: { plan: 'free', payment: { billing: nextBilling } } });
+      if (d.user) onUpdated(d.user);
+      setSavedMsg('Subscription cancelled. You are now on Homeowner Free.');
     } catch (e2) {
       setErr(e2.message);
     } finally {
@@ -325,35 +344,64 @@ export default function BillingModal({ user, onClose, onUpdated }) {
               </button>
             </form>
 
-            <div className="flex flex-col rounded-2xl border border-line bg-panel p-5">
-              <div className="flex items-center justify-between">
-                <h3 className="text-base font-extrabold">Demo Invoices</h3>
-                <span className="rounded-full bg-ok-soft px-2.5 py-0.5 text-[11px] font-bold text-ok">{activePlan.name}</span>
-              </div>
-              {!invoices.length ? (
-                <p className="mt-4 rounded-xl border border-line bg-paper p-4 text-xs text-muted">
-                  No paid invoices yet. Upgrade to Builder Pro or Society Studio in the Plans tab to generate a demo receipt.
-                </p>
-              ) : (
-                <ul className="mt-3 space-y-2 text-xs">
-                  {invoices.map((inv) => (
-                    <li key={inv.id} className="flex items-center justify-between rounded-xl border border-line bg-paper px-3 py-2.5">
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-panel p-5">
+              <div>
+                <div className="flex items-center justify-between">
+                  <h3 className="text-base font-extrabold">Subscription &amp; Invoices</h3>
+                  <span className="rounded-full bg-ok-soft px-2.5 py-0.5 text-[11px] font-bold text-ok">{activePlan.name}</span>
+                </div>
+
+                {activePlan.id !== 'free' && (
+                  <div className="mt-3 rounded-xl border border-brick/30 bg-brick-soft/60 p-3.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
                       <div>
-                        <b className="block text-ink">{inv.planName}</b>
-                        <span className="font-mono text-[11px] text-muted">{inv.id} · {new Date(inv.at).toLocaleDateString()}</span>
+                        <b className="block text-ink">Active Paid Plan</b>
+                        <span className="text-muted">Cancel anytime — switches back to Free immediately.</span>
                       </div>
-                      <div className="text-right">
-                        <b className="block text-ink">PKR {inv.amountPkr.toLocaleString()}</b>
-                        <span className="text-[11px] font-semibold text-ok">Demo Paid</span>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={unsubscribe}
+                        className="shrink-0 rounded-lg border border-brick bg-panel px-3 py-1.5 font-bold text-brick hover:bg-brick hover:text-white transition"
+                      >
+                        Unsubscribe
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {!invoices.length ? (
+                  <p className="mt-4 rounded-xl border border-line bg-paper p-4 text-xs text-muted">
+                    No paid invoices yet. Upgrade to Builder Pro or Society Studio in the Plans tab to generate a demo receipt.
+                  </p>
+                ) : (
+                  <ul className="mt-3 space-y-2 text-xs">
+                    {invoices.map((inv) => (
+                      <li key={inv.id} className="flex items-center justify-between rounded-xl border border-line bg-paper px-3 py-2.5">
+                        <div>
+                          <b className="block text-ink">{inv.planName}</b>
+                          <span className="font-mono text-[11px] text-muted">{inv.id} · {new Date(inv.at).toLocaleDateString()}</span>
+                        </div>
+                        <div className="text-right">
+                          <b className="block text-ink">PKR {inv.amountPkr.toLocaleString()}</b>
+                          <span className="text-[11px] font-semibold text-ok">Demo Paid</span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className="flex items-center gap-3 border-t border-line pt-3 text-[11px] text-muted">
+                <button type="button" className="underline hover:text-ink" onClick={() => setLegalDoc('privacy')}>Privacy Policy</button>
+                <span>·</span>
+                <button type="button" className="underline hover:text-ink" onClick={() => setLegalDoc('terms')}>Terms &amp; Conditions</button>
+              </div>
             </div>
           </div>
         )}
       </div>
+      {legalDoc && <LegalModal doc={legalDoc} onSwitch={setLegalDoc} onClose={() => setLegalDoc(null)} />}
     </div>
   );
 }

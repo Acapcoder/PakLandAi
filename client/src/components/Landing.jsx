@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Logo } from '../App.jsx';
 import ScrollHouse3D from './ScrollHouse3D.jsx';
+import LegalModal from './LegalModal.jsx';
 import { PLANS } from '../../../shared/plans.js';
 import '../landing.css';
 
@@ -226,6 +227,7 @@ export default function Landing({ onStart, onLogin, health }) {
   const cta = useRef(null);
   const [scrolled, setScrolled] = useState(false);
   const [currency, setCurrency] = useState('PKR');
+  const [legalDoc, setLegalDoc] = useState(null);
   const formatPrice = (p) => (p.pricePkr === 0 ? (currency === 'PKR' ? 'PKR 0' : '$0') : currency === 'PKR' ? `PKR ${p.pricePkr.toLocaleString()}` : `$${p.priceUsd}`);
   useReveal();
 
@@ -573,9 +575,14 @@ export default function Landing({ onStart, onLogin, health }) {
       <footer className="border-t border-line bg-paper">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-2 px-5 py-6 text-xs text-muted sm:flex-row sm:items-center">
           <span>© {new Date().getFullYear()} Pakland.ai</span>
-          <span>Typical bylaw figures — confirm with your authority before approval.</span>
+          <div className="flex flex-wrap items-center gap-4">
+            <button type="button" className="underline hover:text-ink" onClick={() => setLegalDoc('privacy')}>Privacy Policy</button>
+            <button type="button" className="underline hover:text-ink" onClick={() => setLegalDoc('terms')}>Terms &amp; Conditions</button>
+            <span>Typical bylaw figures — confirm with your authority before approval.</span>
+          </div>
         </div>
       </footer>
+      {legalDoc && <LegalModal doc={legalDoc} onSwitch={setLegalDoc} onClose={() => setLegalDoc(null)} />}
     </div>
   );
 }

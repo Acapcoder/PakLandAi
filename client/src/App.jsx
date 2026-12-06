@@ -24,7 +24,7 @@ export default function App() {
   const [menu, setMenu] = useState(false);
   const [authMode, setAuthMode] = useState(null); // null = landing page, 'login' or 'register'
   const [chosenPlan, setChosenPlan] = useState('free');
-  const [showPlans, setShowPlans] = useState(false);
+  const [billingTab, setBillingTab] = useState(null); // null | 'plans' | 'settings'
 
   useEffect(() => {
     fetch('/api/health').then((r) => r.json()).then(setHealth).catch(() => setHealth({ ok: false }));
@@ -72,14 +72,21 @@ export default function App() {
         <div className="flex shrink-0 items-center gap-1.5 text-sm sm:gap-2.5">
           <button
             type="button"
-            onClick={() => setShowPlans(true)}
+            onClick={() => setBillingTab('plans')}
             className="inline-flex items-center gap-1 rounded-full border border-line bg-paper px-2.5 py-1 text-[11px] font-bold text-ink hover:border-brick sm:gap-1.5 sm:px-3 sm:text-xs"
-            title="Manage plan & usage limits"
+            title="View plans & usage"
           >
             <span className="text-brick">{activePlan.tier}</span>
             <span className="text-muted">·</span>
             <span>{designsLeft === Infinity ? '∞' : `${designsLeft}/${activePlan.limits.designs}`}</span>
             <span className="hidden sm:inline">left</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setBillingTab('settings')}
+            className="btn-ghost !px-2.5 !py-1 text-xs sm:!px-3 sm:!py-1.5"
+          >
+            Billing
           </button>
           <span className="hidden text-muted md:inline">{user.name}{user.company ? ` · ${user.company}` : ''}</span>
           <button className="btn-ghost !px-2.5 !py-1 text-xs sm:!px-4 sm:!py-1.5 sm:text-sm" onClick={logout}>Log out</button>
@@ -111,10 +118,11 @@ export default function App() {
           <Studio key={studioKey} projectId={current} health={health} onSaved={(id) => { setCurrent(id); loadProjects(); refreshUser(); }} />
         </main>
       </div>
-      {showPlans && (
+      {billingTab && (
         <BillingModal
           user={user}
-          onClose={() => setShowPlans(false)}
+          initialTab={billingTab}
+          onClose={() => setBillingTab(null)}
           onUpdated={(u) => setUser(u)}
         />
       )}
