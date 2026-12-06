@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { Logo } from '../App.jsx';
 import { PLANS, getPlan } from '../../../shared/plans.js';
@@ -9,6 +9,10 @@ export default function Auth({ onAuth, initialMode = 'login', initialPlan = 'fre
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [mode]);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -26,8 +30,8 @@ export default function Auth({ onAuth, initialMode = 'login', initialPlan = 'fre
   const plan = getPlan(f.plan);
 
   return (
-    <div className="grid min-h-full lg:grid-cols-[1.1fr_1fr]">
-      <section className="flex flex-col justify-between bg-ink p-8 text-white lg:p-14">
+    <div className="grid min-h-screen lg:grid-cols-[1.08fr_1fr]">
+      <section className="flex flex-col justify-between bg-ink px-7 py-6 text-white lg:px-12 lg:py-8">
         <div className="flex items-center justify-between gap-3">
           <Logo dark />
           {onBack && (
@@ -36,29 +40,29 @@ export default function Auth({ onAuth, initialMode = 'login', initialPlan = 'fre
             </button>
           )}
         </div>
-        <div className="my-10 max-w-xl">
-          <h1 className="text-4xl leading-[1.05] font-extrabold tracking-tight text-balance lg:text-5xl">
+        <div className="my-5 max-w-xl">
+          <h1 className="text-3xl leading-[1.05] font-extrabold tracking-tight text-balance lg:text-4xl">
             Show your buyer three checked house plans at the first meeting.
           </h1>
-          <p className="mt-5 text-lg text-white/75">
+          <p className="mt-3.5 text-sm leading-relaxed text-white/75 lg:text-base">
             Type the brief in plain words: “10 marla, double storey, 5 bedrooms, car porch”. Pakland.ai drafts layouts, a geometry engine checks every door, room and window, and you get floor plans, a 3D model, a cost estimate and CAD files in about a minute.
           </p>
-          <ul className="mt-8 grid gap-3 text-sm text-white/85 sm:grid-cols-3">
-            <li className="rounded-lg border border-white/15 p-3"><b className="block text-base text-white">Days → 1 minute</b>for a first concept</li>
-            <li className="rounded-lg border border-white/15 p-3"><b className="block text-base text-white">Checked</b>doors, access, light, sizes, stairs</li>
-            <li className="rounded-lg border border-white/15 p-3"><b className="block text-base text-white">All features free</b>3 free designs/month</li>
+          <ul className="mt-5 grid gap-2.5 text-xs text-white/85 sm:grid-cols-3">
+            <li className="rounded-lg border border-white/15 p-3"><b className="block text-sm text-white">Days → 1 minute</b>for a first concept</li>
+            <li className="rounded-lg border border-white/15 p-3"><b className="block text-sm text-white">Checked</b>doors, access, light, sizes, stairs</li>
+            <li className="rounded-lg border border-white/15 p-3"><b className="block text-sm text-white">All features free</b>3 free designs/month</li>
           </ul>
         </div>
-        <p className="text-xs text-white/50">For builders, plot dealers and families planning 3 to 20 marla homes. Concepts only: a licensed architect signs final drawings.</p>
+        <p className="text-[11px] text-white/50">For builders, plot dealers and families planning 3 to 20 marla homes. Concepts only: a licensed architect signs final drawings.</p>
       </section>
 
-      <section className="flex items-center justify-center p-6">
+      <section className="flex items-center justify-center p-5 lg:p-8">
         <form onSubmit={submit} className="w-full max-w-sm">
           <h2 className="text-2xl font-bold">{mode === 'login' ? 'Log in' : 'Create your account'}</h2>
           <p className="mt-1 text-sm text-muted">
             {mode === 'login' ? 'Welcome back.' : 'All features unlocked on every plan. Change tiers anytime.'}
           </p>
-          <div className="mt-6 space-y-3">
+          <div className="mt-4 space-y-2.5">
             {mode === 'register' && (
               <>
                 <label className="block">
