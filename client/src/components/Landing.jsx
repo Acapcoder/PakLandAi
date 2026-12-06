@@ -281,10 +281,10 @@ export default function Landing({ onStart, onLogin, health }) {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 sm:py-3">
           <a href="#top" aria-label="Pakland.ai home" className="shrink-0"><Logo /></a>
           <nav className="flex items-center gap-1 text-sm">
-            <a href="#who" className="nav-link hidden px-3 py-1.5 text-muted hover:text-ink md:inline">Customer</a>
-            <a href="#problem" className="nav-link hidden px-3 py-1.5 text-muted hover:text-ink md:inline">Problem</a>
-            <a href="#pay" className="nav-link hidden px-3 py-1.5 text-muted hover:text-ink lg:inline">Why pay</a>
-            <a href="#better" className="nav-link hidden px-3 py-1.5 text-muted hover:text-ink lg:inline">Better</a>
+            <a href="#who" className="nav-link hidden px-3 py-1.5 text-muted hover:text-ink md:inline">Who needs it</a>
+            <a href="#problem" className="nav-link hidden px-3 py-1.5 text-muted hover:text-ink md:inline">The problem</a>
+            <a href="#pay" className="nav-link hidden px-3 py-1.5 text-muted hover:text-ink lg:inline">Why Pakland</a>
+            <a href="#better" className="nav-link hidden px-3 py-1.5 text-muted hover:text-ink lg:inline">Compare</a>
             <a href="#pricing" className="nav-link hidden px-3 py-1.5 text-muted hover:text-ink sm:inline">Pricing</a>
             <button className="btn-ghost px-2.5! py-1.5! text-xs sm:px-4! sm:text-sm" onClick={onLogin}>Log in</button>
             <button className="btn-primary px-3! py-1.5! text-xs sm:px-4! sm:text-sm" onClick={() => onStart('free')}>Start free</button>
@@ -302,18 +302,18 @@ export default function Landing({ onStart, onLogin, health }) {
         <div className="mx-auto grid max-w-6xl items-center gap-7 px-4 pt-8 pb-10 sm:px-5 lg:grid-cols-[1.02fr_1fr] lg:gap-10 lg:pt-16 lg:pb-20">
           <div>
             <h1 className="hero-title text-[clamp(2.3rem,5.6vw,4.05rem)] leading-[1.02] font-extrabold tracking-[-0.035em]">
-              <span className="hero-line"><span>Design the</span></span>
-              <span className="hero-line"><span className="text-brick">ghar you can</span></span>
+              <span className="hero-line"><span>Design</span></span>
+              <span className="hero-line"><span className="text-brick">buildings you can</span></span>
               <span className="hero-line"><span>actually build.</span></span>
             </h1>
 
             <p className="hero-fade mt-5 max-w-md text-base leading-relaxed text-muted" data-d="1">
-              Checked floor plans, 3D models &amp; cost estimates in ~1 minute.
+              Code-checked 2D plans, 3D models &amp; PKR cost estimates in ~1 minute.
             </p>
 
             <div className="hero-fade mt-7 flex flex-wrap items-center gap-3" data-d="2">
               <button className="btn-primary px-6! py-3! text-base" onClick={() => onStart('free')}>Start designing, free</button>
-              <a href="#who" className="btn-ghost px-5! py-3! text-base">Why we built it ↓</a>
+              <a href="#who" className="btn-ghost px-5! py-3! text-base">See how it works ↓</a>
             </div>
 
             <dl className="hero-fade mt-10 grid max-w-md grid-cols-3 gap-4" data-d="3">
@@ -336,7 +336,7 @@ export default function Landing({ onStart, onLogin, health }) {
       {/* ------------------------------------------------------------ Q1 customer */}
       <section id="who" className="border-y border-line bg-panel">
         <div className="mx-auto max-w-6xl px-5 py-16 lg:py-20">
-          <h2 className="q-title" data-reveal>Who is your customer?</h2>
+          <h2 className="q-title" data-reveal>Who Needs PakLand</h2>
 
           <div className="deck mt-8">
             {CUSTOMERS.map((c, i) => (
@@ -363,7 +363,7 @@ export default function Landing({ onStart, onLogin, health }) {
           <div className="grid gap-10 lg:grid-cols-[1fr_1.05fr]">
             <div>
               <h2 className="q-title text-white" data-reveal data-delay="1">
-                What painful problem<br /><span className="text-white/50">do they have today?</span>
+                Why traditional planning<br /><span className="text-white/50">slows every project down</span>
               </h2>
 
               <div className="mt-8 max-w-md space-y-4" data-reveal data-delay="2">
@@ -397,7 +397,7 @@ export default function Landing({ onStart, onLogin, health }) {
       {/* ------------------------------------------------------------ Q3 why pay */}
       <section id="pay" className="bg-paper">
         <div className="mx-auto max-w-6xl px-5 py-16 lg:py-20">
-          <h2 className="q-title" data-reveal>Why would they pay for your solution?</h2>
+          <h2 className="q-title" data-reveal>Why builders choose PakLand</h2>
 
           <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {PAYS.map(([t, d], i) => (
@@ -415,7 +415,7 @@ export default function Landing({ onStart, onLogin, health }) {
       <section id="better" className="border-y border-line bg-panel">
         <div className="mx-auto max-w-6xl px-5 py-16 lg:py-20">
           <h2 className="q-title" data-reveal>
-            How is it better than<br /><span className="text-brick">what they use now?</span>
+            PakLand vs.<br /><span className="text-brick">what you use today</span>
           </h2>
 
           <div className="vs-grid mt-8">
