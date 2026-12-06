@@ -45,6 +45,7 @@ app.post('/api/auth/login', wrap((req, res) => res.json(db.login(req.body))));
 app.get('/api/auth/me', auth, (req, res) => res.json({ user: req.user }));
 app.post('/api/auth/logout', auth, (req, res) => { db.logout(req.token); res.json({ ok: true }); });
 app.post('/api/billing/plan', auth, wrap((req, res) => res.json(db.setPlan(req.user.id, req.body.plan, req.body.payment))));
+app.post('/api/billing/settings', auth, wrap((req, res) => res.json({ user: db.saveBillingSettings(req.user.id, req.body) })));
 
 app.post('/api/brief', wrap((req, res) => res.json(parseBrief(req.body.brief))));
 

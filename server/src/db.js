@@ -48,7 +48,21 @@ const id = () => crypto.randomBytes(9).toString('base64url');
 const pub = (u) => {
   const plan = getPlan(u.plan).id;
   const usage = normalizeUsage(u.usage);
-  return { id: u.id, name: u.name, email: u.email, company: u.company, plan, usage, limits: getPlan(plan).limits, lastPayment: u.lastPayment || null };
+  const billing = {
+    name: u.billing?.name ?? u.name ?? '',
+    company: u.billing?.company ?? u.company ?? '',
+    email: u.billing?.email ?? u.email ?? '',
+    city: u.billing?.city ?? '',
+    cycle: u.billing?.cycle === 'yearly' ? 'yearly' : 'monthly',
+    autoRenew: u.billing?.autoRenew !== false,
+  };
+  return {
+    id: u.id, name: u.name, email: u.email, company: u.company,
+    plan, usage, limits: getPlan(plan).limits,
+    billing,
+    lastPayment: u.lastPayment || null,
+    invoices: (u.invoices || []).slice(0, 10),
+  };
 };
 
 export function register({ name, email, password, company, plan }) {
@@ -87,27 +101,47 @@ export function userFor(token) {
 
 export function logout(token) { delete db.sessions[token]; save(); }
 
+export function saveBillingSettings(uid, s = {}) {
+  const u = db.users.find((x) => x.id === uid);
+  if (!u) throw new Error('User not found.');
+  u.billing = {
+    name: String(s.name ?? u.billing?.name ?? u.name ?? '').slice(0, 80),
+    company: String(s.company ?? u.billing?.company ?? u.company ?? '').slice(0, 100),
+    email: String(s.email ?? u.billing?.email ?? u.email ?? '').slice(0, 120),
+    city: String(s.city ?? u.billing?.city ?? '').slice(0, 60),
+    cycle: s.cycle === 'yearly' ? 'yearly' : 'monthly',
+    autoRenew: s.autoRenew !== false,
+  };
+  save();
+  return pub(u);
+}
+
 export function setPlan(uid, planId, payment = null) {
   if (!PLAN_MAP[planId]) throw new Error('Unknown plan.');
   const u = db.users.find((x) => x.id === uid);
   if (!u) throw new Error('User not found.');
+  if (payment?.billing) saveBillingSettings(uid, payment.billing);
   const target = getPlan(planId);
+  const cycle = (payment?.billing?.cycle || u.billing?.cycle) === 'yearly' ? 'yearly' : 'monthly';
   u.plan = planId;
   u.usage = normalizeUsage(u.usage);
   let receipt = null;
   if (target.pricePkr > 0) {
+    const amountPkr = cycle === 'yearly' ? Math.round(target.pricePkr * 10) : target.pricePkr;
+    const amountUsd = cycle === 'yearly' ? Math.round(target.priceUsd * 10) : target.priceUsd;
     receipt = {
       id: `PKL-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
       plan: planId,
       planName: target.name,
-      amountPkr: target.pricePkr,
-      amountUsd: target.priceUsd,
-      method: String(payment?.method || 'card').slice(0, 24),
-      account: String(payment?.account || '•••• 4242').slice(0, 32),
+      cycle,
+      amountPkr,
+      amountUsd,
+      method: 'Direct Demo',
       at: Date.now(),
       demo: true,
     };
     u.lastPayment = receipt;
+    u.invoices = [receipt, ...(u.invoices || [])].slice(0, 10);
   }
   save();
   return { user: pub(u), receipt };

@@ -2,40 +2,42 @@ import { useState } from 'react';
 import { api } from '../lib/api.js';
 import { PLANS, getPlan } from '../../../shared/plans.js';
 
-const METHODS = [
-  { id: 'card', label: 'Card', placeholder: '4242 4242 4242 4242', defaultVal: '4242 4242 4242 4242' },
-  { id: 'jazzcash', label: 'JazzCash', placeholder: '0300-1234567', defaultVal: '0300-1234567' },
-  { id: 'easypaisa', label: 'Easypaisa', placeholder: '0345-1234567', defaultVal: '0345-1234567' },
-  { id: 'raast', label: 'Raast ID', placeholder: '0300-1234567', defaultVal: '0300-1234567' },
-];
-
 export default function BillingModal({ user, onClose, onUpdated }) {
   const activePlan = getPlan(user?.plan);
-  const [step, setStep] = useState('plans'); // 'plans' | 'checkout' | 'done'
-  const [selected, setSelected] = useState(null);
-  const [method, setMethod] = useState('card');
-  const [account, setAccount] = useState(METHODS[0].defaultVal);
-  const [expiry, setExpiry] = useState('12 / 28');
-  const [cvc, setCvc] = useState('424');
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
+  const [tab, setTab] = useState('plans'); // 'plans' | 'settings'
+  const [confirmPlan, setConfirmPlan] = useState(null);
   const [receipt, setReceipt] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [savedMsg, setSavedMsg] = useState('');
+  const [err, setErr] = useState('');
 
-  const pickMethod = (m) => {
-    setMethod(m.id);
-    setAccount(m.defaultVal);
-    setErr('');
+  const [billing, setBilling] = useState({
+    name: user?.billing?.name || user?.name || '',
+    company: user?.billing?.company || user?.company || '',
+    email: user?.billing?.email || user?.email || '',
+    city: user?.billing?.city || '',
+    cycle: user?.billing?.cycle || 'monthly',
+    autoRenew: user?.billing?.autoRenew !== false,
+  });
+
+  const setB = (k) => (e) => setBilling((prev) => ({ ...prev, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
+
+  const priceFor = (p) => {
+    if (p.pricePkr === 0) return 'PKR 0';
+    const amt = billing.cycle === 'yearly' ? p.pricePkr * 10 : p.pricePkr;
+    return `PKR ${amt.toLocaleString()}`;
   };
 
   const selectPlan = async (plan) => {
     setErr('');
+    setReceipt(null);
     if (plan.id === activePlan.id) return;
     if (plan.pricePkr === 0) {
       setBusy(true);
       try {
         const d = await api('/api/billing/plan', { method: 'POST', body: { plan: plan.id } });
         if (d.user) onUpdated(d.user);
-        onClose();
+        setConfirmPlan(null);
       } catch (e) {
         setErr(e.message);
       } finally {
@@ -43,27 +45,22 @@ export default function BillingModal({ user, onClose, onUpdated }) {
       }
       return;
     }
-    setSelected(plan);
-    setStep('checkout');
+    setConfirmPlan(plan);
   };
 
-  const payDemo = async (e) => {
+  const activateDemoPlan = async (e) => {
     e.preventDefault();
-    if (!selected) return;
+    if (!confirmPlan) return;
     setErr('');
     setBusy(true);
     try {
-      await new Promise((r) => setTimeout(r, 750));
-      const masked = method === 'card'
-        ? `•••• ${account.replace(/\D/g, '').slice(-4) || '4242'}`
-        : account.trim() || '0300-1234567';
       const d = await api('/api/billing/plan', {
         method: 'POST',
-        body: { plan: selected.id, payment: { method, account: masked } },
+        body: { plan: confirmPlan.id, payment: { billing } },
       });
       if (d.user) onUpdated(d.user);
       setReceipt(d.receipt);
-      setStep('done');
+      setConfirmPlan(null);
     } catch (e2) {
       setErr(e2.message);
     } finally {
@@ -71,40 +68,87 @@ export default function BillingModal({ user, onClose, onUpdated }) {
     }
   };
 
-  const activeMethod = METHODS.find((m) => m.id === method) || METHODS[0];
+  const saveSettings = async (e) => {
+    e.preventDefault();
+    setErr('');
+    setSavedMsg('');
+    setBusy(true);
+    try {
+      const d = await api('/api/billing/settings', { method: 'POST', body: billing });
+      if (d.user) onUpdated(d.user);
+      setSavedMsg('Billing settings saved.');
+    } catch (e2) {
+      setErr(e2.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const invoices = user?.invoices || (user?.lastPayment ? [user.lastPayment] : []);
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 p-3 backdrop-blur-xs sm:p-4"
       onClick={onClose}
     >
       <div
-        className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-line bg-paper text-ink shadow-2xl"
+        className="max-h-[92dvh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-line bg-paper text-ink shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header bar */}
-        <div className="flex items-center justify-between gap-4 border-b border-line bg-panel px-6 py-4">
-          <div>
-            <h2 className="text-xl font-extrabold tracking-tight">
-              {step === 'plans' && 'Plans & Monthly Usage'}
-              {step === 'checkout' && `Upgrade to ${selected?.name}`}
-              {step === 'done' && 'Plan Activated'}
-            </h2>
-            {step === 'plans' && (
-              <p className="mt-0.5 text-xs text-muted">
+        {/* Header + Tabs */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-panel px-5 py-3.5 sm:px-6">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => { setTab('plans'); setConfirmPlan(null); setReceipt(null); }}
+              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${tab === 'plans' ? 'bg-ink text-white' : 'text-muted hover:text-ink'}`}
+            >
+              Plans &amp; Usage
+            </button>
+            <button
+              type="button"
+              onClick={() => { setTab('settings'); setConfirmPlan(null); setReceipt(null); }}
+              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${tab === 'settings' ? 'bg-ink text-white' : 'text-muted hover:text-ink'}`}
+            >
+              Billing Settings
+            </button>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="hidden rounded-full bg-paper px-2.5 py-1 text-[11px] font-semibold text-muted sm:inline">
+              Demo Billing · No Provider
+            </span>
+            <button type="button" className="btn-ghost !px-2.5 !py-1 text-xs" onClick={onClose}>✕</button>
+          </div>
+        </div>
+
+        {/* TAB 1: PLANS & DIRECT DEMO CONFIRM */}
+        {tab === 'plans' && !confirmPlan && !receipt && (
+          <div className="p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs text-muted">
                 This month: <b className="text-ink">{user.usage?.designs || 0}</b> designs ·{' '}
                 <b className="text-ink">{user.usage?.edits || 0}</b> AI edits ·{' '}
                 <b className="text-ink">{user.usage?.renders || 0}</b> renders
-              </p>
-            )}
-          </div>
-          <button type="button" className="btn-ghost !px-2.5 !py-1 text-xs" onClick={onClose}>✕</button>
-        </div>
+              </div>
+              <div className="inline-flex rounded-lg border border-line bg-panel p-0.5 text-xs font-bold">
+                <button
+                  type="button"
+                  onClick={() => setBilling((b) => ({ ...b, cycle: 'monthly' }))}
+                  className={`rounded-md px-2.5 py-1 transition ${billing.cycle === 'monthly' ? 'bg-ink text-white' : 'text-muted hover:text-ink'}`}
+                >
+                  Monthly
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBilling((b) => ({ ...b, cycle: 'yearly' }))}
+                  className={`rounded-md px-2.5 py-1 transition ${billing.cycle === 'yearly' ? 'bg-ink text-white' : 'text-muted hover:text-ink'}`}
+                >
+                  Yearly (2 mo free)
+                </button>
+              </div>
+            </div>
 
-        {/* STEP 1: PLAN PICKER */}
-        {step === 'plans' && (
-          <div className="p-6">
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="mt-4 grid gap-4 md:grid-cols-3">
               {PLANS.map((p) => {
                 const isCurrent = p.id === activePlan.id;
                 return (
@@ -128,10 +172,10 @@ export default function BillingModal({ user, onClose, onUpdated }) {
                     </div>
                     <h3 className="mt-2 text-lg font-extrabold">{p.name}</h3>
                     <div className="mt-2 flex items-baseline gap-1">
-                      <span className="text-2xl font-extrabold tracking-tight">
-                        {p.pricePkr === 0 ? 'PKR 0' : `PKR ${p.pricePkr.toLocaleString()}`}
+                      <span className="text-2xl font-extrabold tracking-tight">{priceFor(p)}</span>
+                      <span className="text-xs font-semibold text-muted">
+                        {p.pricePkr === 0 ? '/mo' : billing.cycle === 'yearly' ? '/yr' : '/mo'}
                       </span>
-                      <span className="text-xs font-semibold text-muted">/mo</span>
                     </div>
 
                     <div className="mt-4 grid grid-cols-3 gap-1 rounded-xl border border-line bg-paper p-2 text-center text-[11px]">
@@ -155,151 +199,157 @@ export default function BillingModal({ user, onClose, onUpdated }) {
                       onClick={() => selectPlan(p)}
                       className={`mt-5 w-full ${isCurrent ? 'btn-ghost' : p.featured ? 'btn-primary' : 'btn-dark'}`}
                     >
-                      {isCurrent ? 'Current Plan' : p.pricePkr === 0 ? 'Switch to Free' : `Upgrade · PKR ${p.pricePkr.toLocaleString()}`}
+                      {isCurrent ? 'Current Plan' : p.pricePkr === 0 ? 'Switch to Free' : `Select ${p.tier}`}
                     </button>
                   </div>
                 );
               })}
             </div>
-            {user.lastPayment && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-4 py-2.5 text-xs text-muted">
-                <span>
-                  Last receipt: <b className="text-ink">{user.lastPayment.id}</b> · {user.lastPayment.planName} (PKR {user.lastPayment.amountPkr.toLocaleString()})
-                </span>
-                <span className="font-semibold text-ok">Paid ({user.lastPayment.method})</span>
-              </div>
-            )}
+            {err && <p className="mt-3 rounded-lg bg-brick-soft px-3 py-2 text-xs font-semibold text-brick">{err}</p>}
           </div>
         )}
 
-        {/* STEP 2: THEMED DEMO CHECKOUT */}
-        {step === 'checkout' && selected && (
-          <form onSubmit={payDemo} className="grid gap-6 p-6 md:grid-cols-[0.95fr_1.05fr]">
-            {/* Left summary box matching theme */}
-            <div className="flex flex-col justify-between rounded-2xl border border-line bg-ink p-5 text-white">
+        {/* DIRECT DEMO CONFIRMATION (NO PROVIDER) */}
+        {tab === 'plans' && confirmPlan && (
+          <form onSubmit={activateDemoPlan} className="grid gap-5 p-5 sm:p-6 md:grid-cols-[0.9fr_1.1fr]">
+            <div className="flex flex-col justify-between rounded-2xl bg-ink p-5 text-white">
               <div>
-                <span className="inline-block rounded-md bg-brick px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase">
-                  Demo Checkout
+                <span className="inline-block rounded bg-brick px-2 py-0.5 text-[10px] font-bold uppercase">
+                  Direct Demo Activation
                 </span>
-                <h3 className="mt-3 text-xl font-extrabold">{selected.name}</h3>
-                <div className="mt-2 flex items-baseline gap-1">
-                  <span className="text-3xl font-extrabold">PKR {selected.pricePkr.toLocaleString()}</span>
-                  <span className="text-xs text-white/60">/month</span>
+                <h3 className="mt-3 text-xl font-extrabold">{confirmPlan.name}</h3>
+                <div className="mt-1 flex items-baseline gap-1">
+                  <span className="text-3xl font-extrabold">{priceFor(confirmPlan)}</span>
+                  <span className="text-xs text-white/60">{billing.cycle === 'yearly' ? '/year' : '/month'}</span>
                 </div>
-                <div className="mt-5 space-y-2 border-t border-white/15 pt-4 text-xs text-white/80">
-                  <div className="flex justify-between">
-                    <span>Monthly Designs</span>
-                    <b className="text-white">{selected.limits.designs ?? 'Unlimited'}</b>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>AI Live Edits</span>
-                    <b className="text-white">{selected.limits.edits ?? 'Unlimited'}</b>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Photoreal Renders</span>
-                    <b className="text-white">{selected.limits.renders ?? 'Unlimited'}</b>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>DXF · SVG · 3D · Cost</span>
-                    <b className="text-[#6fcf8b]">Included</b>
-                  </div>
+                <div className="mt-4 space-y-2 border-t border-white/15 pt-4 text-xs text-white/80">
+                  <div className="flex justify-between"><span>Monthly Designs</span><b className="text-white">{confirmPlan.limits.designs ?? 'Unlimited'}</b></div>
+                  <div className="flex justify-between"><span>AI Live Edits</span><b className="text-white">{confirmPlan.limits.edits ?? 'Unlimited'}</b></div>
+                  <div className="flex justify-between"><span>Photoreal Renders</span><b className="text-white">{confirmPlan.limits.renders ?? 'Unlimited'}</b></div>
                 </div>
               </div>
-              <p className="mt-6 text-[11px] text-white/55">
-                Simulated payment for demo &amp; presentation — no real card or wallet is charged.
+              <p className="mt-5 text-[11px] text-white/55">
+                Demo mode — activates instantly without an external payment gateway.
               </p>
             </div>
 
-            {/* Right payment inputs */}
             <div className="rounded-2xl border border-line bg-panel p-5">
-              <span className="label">Payment Method</span>
-              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {METHODS.map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => pickMethod(m)}
-                    className={`rounded-lg border px-2 py-2 text-xs font-bold transition ${
-                      method === m.id
-                        ? 'border-brick bg-brick-soft text-brick'
-                        : 'border-line bg-paper text-ink hover:border-ink'
-                    }`}
-                  >
-                    {m.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="mt-4 space-y-3">
+              <h4 className="text-sm font-extrabold">Confirm Billing Details</h4>
+              <div className="mt-3 space-y-2.5">
                 <label className="block">
-                  <span className="label">
-                    {method === 'card' ? 'Card Number (Demo)' : `${activeMethod.label} Account / Mobile`}
-                  </span>
-                  <input
-                    className="input mt-1 !text-sm"
-                    value={account}
-                    onChange={(e) => setAccount(e.target.value)}
-                    placeholder={activeMethod.placeholder}
-                    required
-                  />
+                  <span className="label">Billing Name</span>
+                  <input className="input mt-1 !py-2 !text-sm" value={billing.name} onChange={setB('name')} required />
                 </label>
-
-                {method === 'card' && (
-                  <div className="grid grid-cols-2 gap-3">
-                    <label className="block">
-                      <span className="label">Expiry</span>
-                      <input className="input mt-1 !text-sm" value={expiry} onChange={(e) => setExpiry(e.target.value)} required />
-                    </label>
-                    <label className="block">
-                      <span className="label">CVC</span>
-                      <input className="input mt-1 !text-sm" value={cvc} onChange={(e) => setCvc(e.target.value)} required />
-                    </label>
-                  </div>
-                )}
+                <label className="block">
+                  <span className="label">Billing Email</span>
+                  <input className="input mt-1 !py-2 !text-sm" type="email" value={billing.email} onChange={setB('email')} required />
+                </label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <label className="block">
+                    <span className="label">Company / Office</span>
+                    <input className="input mt-1 !py-2 !text-sm" value={billing.company} onChange={setB('company')} placeholder="Optional" />
+                  </label>
+                  <label className="block">
+                    <span className="label">City</span>
+                    <input className="input mt-1 !py-2 !text-sm" value={billing.city} onChange={setB('city')} placeholder="e.g. Lahore" />
+                  </label>
+                </div>
               </div>
-
               {err && <p className="mt-3 rounded-lg bg-brick-soft px-3 py-2 text-xs font-semibold text-brick">{err}</p>}
-
-              <div className="mt-5 flex items-center gap-2">
-                <button type="button" className="btn-ghost" onClick={() => setStep('plans')} disabled={busy}>
-                  ← Back
-                </button>
+              <div className="mt-5 flex gap-2">
+                <button type="button" className="btn-ghost" onClick={() => setConfirmPlan(null)} disabled={busy}>← Back</button>
                 <button type="submit" className="btn-primary flex-1" disabled={busy}>
-                  {busy ? 'Processing payment…' : `Pay PKR ${selected.pricePkr.toLocaleString()}`}
+                  {busy ? 'Activating…' : `Activate ${confirmPlan.tier} (Demo)`}
                 </button>
               </div>
             </div>
           </form>
         )}
 
-        {/* STEP 3: RECEIPT CONFIRMATION */}
-        {step === 'done' && receipt && (
+        {/* RECEIPT */}
+        {tab === 'plans' && receipt && (
           <div className="p-6">
             <div className="mx-auto max-w-md rounded-2xl border border-ok/30 bg-panel p-6 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-ok-soft text-xl font-extrabold text-ok">
-                ✓
+              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-ok-soft text-lg font-extrabold text-ok">✓</div>
+              <h3 className="mt-3 text-xl font-extrabold">{receipt.planName} Activated</h3>
+              <div className="mt-4 space-y-2 rounded-xl border border-line bg-paper p-4 text-left text-xs">
+                <div className="flex justify-between"><span className="text-muted">Receipt</span><b className="font-mono">{receipt.id}</b></div>
+                <div className="flex justify-between"><span className="text-muted">Amount</span><b>PKR {receipt.amountPkr.toLocaleString()} ({receipt.cycle})</b></div>
+                <div className="flex justify-between"><span className="text-muted">Mode</span><b className="text-ok">{receipt.method}</b></div>
               </div>
-              <h3 className="mt-3 text-xl font-extrabold">{receipt.planName} Active</h3>
-              <p className="mt-1 text-sm text-muted">
-                Demo payment confirmed. Your new monthly limits are live immediately.
-              </p>
-              <div className="mt-5 space-y-2 rounded-xl border border-line bg-paper p-4 text-left text-xs">
-                <div className="flex justify-between">
-                  <span className="text-muted">Receipt ID</span>
-                  <b className="font-mono text-ink">{receipt.id}</b>
+              <button type="button" className="btn-primary mt-5 w-full" onClick={onClose}>Done</button>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: BILLING SETTINGS + HISTORY */}
+        {tab === 'settings' && (
+          <div className="grid gap-5 p-5 sm:p-6 md:grid-cols-2">
+            <form onSubmit={saveSettings} className="rounded-2xl border border-line bg-panel p-5">
+              <h3 className="text-base font-extrabold">Billing Profile</h3>
+              <div className="mt-3 space-y-3">
+                <label className="block">
+                  <span className="label">Full Name</span>
+                  <input className="input mt-1 !py-2 !text-sm" value={billing.name} onChange={setB('name')} required />
+                </label>
+                <label className="block">
+                  <span className="label">Billing Email</span>
+                  <input className="input mt-1 !py-2 !text-sm" type="email" value={billing.email} onChange={setB('email')} required />
+                </label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <label className="block">
+                    <span className="label">Company</span>
+                    <input className="input mt-1 !py-2 !text-sm" value={billing.company} onChange={setB('company')} placeholder="Optional" />
+                  </label>
+                  <label className="block">
+                    <span className="label">City</span>
+                    <input className="input mt-1 !py-2 !text-sm" value={billing.city} onChange={setB('city')} placeholder="e.g. Islamabad" />
+                  </label>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-muted">Amount Paid</span>
-                  <b className="text-ink">PKR {receipt.amountPkr.toLocaleString()}</b>
+                <div className="flex items-center justify-between rounded-xl border border-line bg-paper px-3 py-2.5 text-xs">
+                  <span className="font-semibold">Billing Cycle</span>
+                  <select className="rounded border border-line bg-panel px-2 py-1 font-semibold" value={billing.cycle} onChange={setB('cycle')}>
+                    <option value="monthly">Monthly</option>
+                    <option value="yearly">Yearly (2 mo free)</option>
+                  </select>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-muted">Method</span>
-                  <b className="uppercase text-ink">{receipt.method} · {receipt.account}</b>
-                </div>
+                <label className="flex items-center justify-between rounded-xl border border-line bg-paper px-3 py-2.5 text-xs">
+                  <span className="font-semibold">Auto-renew plan (demo)</span>
+                  <input type="checkbox" checked={billing.autoRenew} onChange={setB('autoRenew')} className="h-4 w-4 accent-brick" />
+                </label>
               </div>
-              <button type="button" className="btn-primary mt-5 w-full" onClick={onClose}>
-                Back to Studio
+              {err && <p className="mt-3 rounded-lg bg-brick-soft px-3 py-2 text-xs font-semibold text-brick">{err}</p>}
+              {savedMsg && <p className="mt-3 rounded-lg bg-ok-soft px-3 py-2 text-xs font-semibold text-ok">{savedMsg}</p>}
+              <button type="submit" className="btn-primary mt-4 w-full" disabled={busy}>
+                {busy ? 'Saving…' : 'Save Billing Settings'}
               </button>
+            </form>
+
+            <div className="flex flex-col rounded-2xl border border-line bg-panel p-5">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-extrabold">Demo Invoices</h3>
+                <span className="rounded-full bg-ok-soft px-2.5 py-0.5 text-[11px] font-bold text-ok">{activePlan.name}</span>
+              </div>
+              {!invoices.length ? (
+                <p className="mt-4 rounded-xl border border-line bg-paper p-4 text-xs text-muted">
+                  No paid invoices yet. Upgrade to Builder Pro or Society Studio in the Plans tab to generate a demo receipt.
+                </p>
+              ) : (
+                <ul className="mt-3 space-y-2 text-xs">
+                  {invoices.map((inv) => (
+                    <li key={inv.id} className="flex items-center justify-between rounded-xl border border-line bg-paper px-3 py-2.5">
+                      <div>
+                        <b className="block text-ink">{inv.planName}</b>
+                        <span className="font-mono text-[11px] text-muted">{inv.id} · {new Date(inv.at).toLocaleDateString()}</span>
+                      </div>
+                      <div className="text-right">
+                        <b className="block text-ink">PKR {inv.amountPkr.toLocaleString()}</b>
+                        <span className="text-[11px] font-semibold text-ok">Demo Paid</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
         )}
