@@ -3,7 +3,8 @@ import { api, getToken, setToken } from './lib/api.js';
 import Auth from './components/Auth.jsx';
 import Landing from './components/Landing.jsx';
 import Studio from './components/Studio.jsx';
-import { PLANS, getPlan, remainingFor } from '../../shared/plans.js';
+import BillingModal from './components/BillingModal.jsx';
+import { getPlan, remainingFor } from '../../shared/plans.js';
 
 const ago = (t) => {
   const s = (Date.now() - t) / 1000;
@@ -24,7 +25,6 @@ export default function App() {
   const [authMode, setAuthMode] = useState(null); // null = landing page, 'login' or 'register'
   const [chosenPlan, setChosenPlan] = useState('free');
   const [showPlans, setShowPlans] = useState(false);
-  const [planBusy, setPlanBusy] = useState(false);
 
   useEffect(() => {
     fetch('/api/health').then((r) => r.json()).then(setHealth).catch(() => setHealth({ ok: false }));
@@ -51,16 +51,6 @@ export default function App() {
   };
 
   const refreshUser = useCallback(() => api('/api/auth/me').then((d) => setUser(d.user)).catch(() => {}), []);
-  const switchPlan = async (planId) => {
-    setPlanBusy(true);
-    try {
-      const d = await api('/api/billing/plan', { method: 'POST', body: { plan: planId } });
-      if (d.user) setUser(d.user);
-      setShowPlans(false);
-    } finally {
-      setPlanBusy(false);
-    }
-  };
 
   if (!ready) return <div className="grid h-full place-items-center text-muted">Loading…</div>;
   if (!user && !authMode) return <Landing health={health} onStart={(planId = 'free') => { setChosenPlan(typeof planId === 'string' ? planId : 'free'); setAuthMode('register'); }} onLogin={() => setAuthMode('login')} />;
@@ -121,51 +111,11 @@ export default function App() {
         </main>
       </div>
       {showPlans && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4 backdrop-blur-xs" onClick={() => setShowPlans(false)}>
-          <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-line bg-panel p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-extrabold tracking-widest text-brick uppercase">Plans &amp; Usage Limits</p>
-                <h2 className="mt-1 text-2xl font-extrabold">All features unlocked on every plan</h2>
-                <p className="mt-1 text-sm text-muted">
-                  Current usage this month: <b>{user.usage?.designs || 0}</b> designs · <b>{user.usage?.edits || 0}</b> AI edits · <b>{user.usage?.renders || 0}</b> renders.
-                </p>
-              </div>
-              <button type="button" className="btn-ghost !py-1" onClick={() => setShowPlans(false)}>✕</button>
-            </div>
-            <div className="mt-5 grid gap-4 md:grid-cols-3">
-              {PLANS.map((p) => {
-                const currentPlan = p.id === activePlan.id;
-                return (
-                  <div key={p.id} className={`flex flex-col rounded-xl border p-4 ${currentPlan ? 'border-ok bg-ok-soft/40 ring-2 ring-ok/20' : p.featured ? 'border-brick bg-paper' : 'border-line bg-paper/60'}`}>
-                    <div className="flex items-center justify-between text-[11px] font-extrabold uppercase">
-                      <span className="text-muted">{p.tier}</span>
-                      {currentPlan && <span className="rounded-full bg-ok px-2 py-0.5 text-white">Active</span>}
-                    </div>
-                    <h3 className="mt-1.5 text-base font-extrabold">{p.name}</h3>
-                    <div className="mt-2 text-2xl font-extrabold">
-                      {p.pricePkr === 0 ? 'PKR 0' : `PKR ${p.pricePkr.toLocaleString()}`}
-                      <span className="text-xs font-semibold text-muted">/mo</span>
-                    </div>
-                    <div className="mt-3 space-y-1 text-xs text-muted">
-                      <div><b className="text-ink">{p.limits.designs ?? 'Unlimited'}</b> designs / mo</div>
-                      <div><b className="text-ink">{p.limits.edits ?? 'Unlimited'}</b> AI edits / mo</div>
-                      <div><b className="text-ink">{p.limits.renders ?? 'Unlimited'}</b> photoreal renders / mo</div>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={currentPlan || planBusy}
-                      onClick={() => switchPlan(p.id)}
-                      className={`mt-4 w-full !py-2 text-xs ${currentPlan ? 'btn-ghost' : p.featured ? 'btn-primary' : 'btn-dark'}`}
-                    >
-                      {currentPlan ? 'Current Plan' : `Switch to ${p.tier}`}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+        <BillingModal
+          user={user}
+          onClose={() => setShowPlans(false)}
+          onUpdated={(u) => setUser(u)}
+        />
       )}
     </div>
   );

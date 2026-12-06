@@ -48,7 +48,7 @@ const id = () => crypto.randomBytes(9).toString('base64url');
 const pub = (u) => {
   const plan = getPlan(u.plan).id;
   const usage = normalizeUsage(u.usage);
-  return { id: u.id, name: u.name, email: u.email, company: u.company, plan, usage, limits: getPlan(plan).limits };
+  return { id: u.id, name: u.name, email: u.email, company: u.company, plan, usage, limits: getPlan(plan).limits, lastPayment: u.lastPayment || null };
 };
 
 export function register({ name, email, password, company, plan }) {
@@ -87,14 +87,30 @@ export function userFor(token) {
 
 export function logout(token) { delete db.sessions[token]; save(); }
 
-export function setPlan(uid, planId) {
+export function setPlan(uid, planId, payment = null) {
   if (!PLAN_MAP[planId]) throw new Error('Unknown plan.');
   const u = db.users.find((x) => x.id === uid);
   if (!u) throw new Error('User not found.');
+  const target = getPlan(planId);
   u.plan = planId;
   u.usage = normalizeUsage(u.usage);
+  let receipt = null;
+  if (target.pricePkr > 0) {
+    receipt = {
+      id: `PKL-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
+      plan: planId,
+      planName: target.name,
+      amountPkr: target.pricePkr,
+      amountUsd: target.priceUsd,
+      method: String(payment?.method || 'card').slice(0, 24),
+      account: String(payment?.account || '•••• 4242').slice(0, 32),
+      at: Date.now(),
+      demo: true,
+    };
+    u.lastPayment = receipt;
+  }
   save();
-  return pub(u);
+  return { user: pub(u), receipt };
 }
 
 export function checkQuota(uid, kind) {
