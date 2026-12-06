@@ -38,12 +38,14 @@ export default function ScrollHouse3D({ progress = 0 }) {
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(el.clientWidth || 540, el.clientHeight || 480);
+    const isMobile = (el.clientWidth || window.innerWidth) < 640;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+    renderer.setSize(el.clientWidth || 360, el.clientHeight || 320);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
+    renderer.domElement.style.touchAction = 'pan-y';
     el.innerHTML = '';
     el.appendChild(renderer.domElement);
 
@@ -76,7 +78,7 @@ export default function ScrollHouse3D({ progress = 0 }) {
     const sun = new THREE.DirectionalLight(0xfff3de, 1.55);
     sun.position.set(18, 28, 16);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.mapSize.set(isMobile ? 512 : 1024, isMobile ? 512 : 1024);
     sun.shadow.bias = -0.0004;
     const d = 22;
     sun.shadow.camera.left = -d;
@@ -334,7 +336,7 @@ export default function ScrollHouse3D({ progress = 0 }) {
 
   return (
     <div
-      className={`relative flex h-[420px] w-full flex-col overflow-hidden rounded-2xl border shadow-2xl transition-colors duration-500 lg:h-[510px] ${
+      className={`relative flex h-[310px] w-full flex-col overflow-hidden rounded-2xl border shadow-2xl transition-colors duration-500 sm:h-[400px] lg:h-[500px] ${
         night
           ? 'border-white/15 bg-gradient-to-b from-[#11131a] via-[#191b24] to-[#131210]'
           : 'border-line bg-gradient-to-b from-[#ebe6dc] via-[#e2dcd0] to-[#d6cfc0]'
@@ -349,7 +351,7 @@ export default function ScrollHouse3D({ progress = 0 }) {
       )}
 
       {/* Clean interactive controls at bottom */}
-      <div className="absolute inset-x-4 bottom-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/15 bg-ink/85 p-2 text-xs text-white backdrop-blur">
+      <div className="absolute inset-x-2.5 bottom-2.5 flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-white/15 bg-ink/85 p-1.5 text-[11px] text-white backdrop-blur sm:inset-x-4 sm:bottom-4 sm:gap-2 sm:p-2 sm:text-xs">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"

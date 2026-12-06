@@ -70,7 +70,7 @@ export default function Interview({ onGenerate, busy }) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="card flex h-[calc(100vh-146px)] min-h-[420px] max-h-[760px] flex-col overflow-hidden">
+      <div className="card flex h-[68dvh] min-h-[380px] flex-col overflow-hidden lg:h-[calc(100dvh-146px)] lg:max-h-[760px]">
         <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
           <div className="flex items-center gap-2 text-sm">
             <span className="grid h-7 w-7 place-items-center rounded-full bg-ink text-xs font-bold text-white">PA</span>
@@ -137,7 +137,7 @@ export default function Interview({ onGenerate, busy }) {
         {error && <p className="m-3 rounded-lg bg-brick-soft px-3 py-2 text-sm text-brick">{error} <button className="underline" onClick={() => ask(history.filter((h, i) => !(i === history.length - 1 && h.role === 'assistant')), collected)}>Retry</button></p>}
       </div>
 
-      <aside className="card self-start p-4 lg:sticky lg:top-2 lg:max-h-[calc(100vh-146px)] lg:overflow-y-auto">
+      <aside className="card self-start p-4 lg:sticky lg:top-2 lg:max-h-[calc(100dvh-146px)] lg:overflow-y-auto">
         <h3 className="label">Your brief so far</h3>
         <Spec c={collected} req={req} />
         <Feasibility items={turn?.feasibility || []} />

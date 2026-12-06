@@ -30,8 +30,8 @@ export default function Auth({ onAuth, initialMode = 'login', initialPlan = 'fre
   const plan = getPlan(f.plan);
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1.08fr_1fr]">
-      <section className="flex flex-col justify-between bg-ink px-7 py-6 text-white lg:px-12 lg:py-8">
+    <div className="grid min-h-dvh lg:grid-cols-[1.08fr_1fr]">
+      <section className="order-last flex flex-col justify-between bg-ink px-6 py-6 text-white lg:order-first lg:px-12 lg:py-8">
         <div className="flex items-center justify-between gap-3">
           <Logo dark />
           {onBack && (
@@ -56,7 +56,13 @@ export default function Auth({ onAuth, initialMode = 'login', initialPlan = 'fre
         <p className="text-[11px] text-white/50">For builders, plot dealers and families planning 3 to 20 marla homes. Concepts only: a licensed architect signs final drawings.</p>
       </section>
 
-      <section className="flex items-center justify-center p-5 lg:p-8">
+      <section className="order-first flex flex-col items-center justify-center p-5 lg:order-last lg:p-8">
+        <div className="mb-4 flex w-full max-w-sm items-center justify-between lg:hidden">
+          <Logo />
+          {onBack && (
+            <button type="button" onClick={onBack} className="btn-ghost !px-2.5 !py-1 text-xs">← Home</button>
+          )}
+        </div>
         <form onSubmit={submit} className="w-full max-w-sm">
           <h2 className="text-2xl font-bold">{mode === 'login' ? 'Log in' : 'Create your account'}</h2>
           <p className="mt-1 text-sm text-muted">

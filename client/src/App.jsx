@@ -61,27 +61,28 @@ export default function App() {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-center justify-between gap-3 border-b border-line bg-panel px-4 py-2.5">
-        <div className="flex items-center gap-3">
-          <button className="rounded-md border border-line px-2.5 py-1.5 text-sm lg:hidden" onClick={() => setMenu(!menu)} aria-label="Projects">☰</button>
+      <header className="flex items-center justify-between gap-2 border-b border-line bg-panel px-3 py-2 sm:px-4 sm:py-2.5">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <button className="rounded-md border border-line px-2 py-1 text-sm lg:hidden" onClick={() => setMenu(!menu)} aria-label="Projects">☰</button>
           <Logo />
-          <span className={`hidden rounded-full px-2.5 py-1 text-xs font-semibold sm:inline ${health?.ai ? 'bg-ok-soft text-ok' : 'bg-brick-soft text-brick'}`}>
+          <span className={`hidden rounded-full px-2.5 py-1 text-xs font-semibold md:inline ${health?.ai ? 'bg-ok-soft text-ok' : 'bg-brick-soft text-brick'}`}>
             {health?.ai ? `AI on · ${health.model}` : 'AI off · templates only'}
           </span>
         </div>
-        <div className="flex items-center gap-2.5 text-sm">
+        <div className="flex shrink-0 items-center gap-1.5 text-sm sm:gap-2.5">
           <button
             type="button"
             onClick={() => setShowPlans(true)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1 text-xs font-bold text-ink hover:border-brick"
+            className="inline-flex items-center gap-1 rounded-full border border-line bg-paper px-2.5 py-1 text-[11px] font-bold text-ink hover:border-brick sm:gap-1.5 sm:px-3 sm:text-xs"
             title="Manage plan & usage limits"
           >
             <span className="text-brick">{activePlan.tier}</span>
             <span className="text-muted">·</span>
-            <span>{designsLeft === Infinity ? 'Unlimited' : `${designsLeft}/${activePlan.limits.designs} designs left`}</span>
+            <span>{designsLeft === Infinity ? '∞' : `${designsLeft}/${activePlan.limits.designs}`}</span>
+            <span className="hidden sm:inline">left</span>
           </button>
-          <span className="hidden text-muted sm:inline">{user.name}{user.company ? ` · ${user.company}` : ''}</span>
-          <button className="btn-ghost !py-1.5" onClick={logout}>Log out</button>
+          <span className="hidden text-muted md:inline">{user.name}{user.company ? ` · ${user.company}` : ''}</span>
+          <button className="btn-ghost !px-2.5 !py-1 text-xs sm:!px-4 sm:!py-1.5 sm:text-sm" onClick={logout}>Log out</button>
         </div>
       </header>
       <div className="flex min-h-0 flex-1">
