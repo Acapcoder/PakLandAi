@@ -4,7 +4,7 @@ import { toDxf, download, pkr } from '../lib/export.js';
 import { evaluate, stats as statsOf, diff, floorName } from '../../../shared/engine.js';
 import { describeReq } from '../../../shared/brief.js';
 import PlanView from './PlanView.jsx';
-import Interview from './Interview.jsx';
+import Interview, { Feasibility } from './Interview.jsx';
 import PanZoom from './PanZoom.jsx';
 import Viewer3D from './Viewer3D.jsx';
 import ElevationView, { STYLES } from './ElevationView.jsx';
@@ -292,6 +292,8 @@ export default function Studio({ projectId, onSaved, health }) {
               ))}
             </dl>
           </div>
+
+          {!!p.req?.feasibility?.length && <div className="card p-4"><h3 className="font-bold">Architect's notes</h3><p className="text-xs text-muted">What could not be built exactly as asked, and what was done instead.</p><Feasibility items={p.req.feasibility} title="" /></div>}
 
           {p.req?.kb && (
             <div className="card p-4">

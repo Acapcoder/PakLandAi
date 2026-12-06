@@ -71,7 +71,7 @@ app.post('/api/generate', auth, async (req, res) => {
 app.post('/api/interview', auth, wrap(async (req, res) => {
   const out = await interviewTurn(Array.isArray(req.body.history) ? req.body.history : [], req.body.collected || {});
   const built = buildReq(out.collected);
-  res.json({ ...out, req: built.req, brief: built.brief });
+  res.json({ ...out, req: built.req, brief: built.brief, feasibility: out.feasibility || [] });
 }));
 
 // Photoreal render: the 3D view snapshot plus the brief goes to the Gemini image model.
@@ -81,8 +81,15 @@ app.post('/api/render', auth, wrap(async (req, res) => {
   const r = req.body.req || {};
   const style = String(req.body.style || r.facade || 'modern');
   const what = r.kind === 'commercial' ? `a ${r.building || 'commercial building'}` : `a ${r.floors || 2}-storey family house`;
-  const prompt = `Turn this 3D massing model into a photorealistic architectural exterior render of ${what} in ${r.society || r.city || 'Lahore'}, Pakistan. Keep the exact massing, number of floors, window and door positions and camera angle. Facade style: ${style} (${{ modern: 'white plaster, grey stone cladding, black aluminium frames, wooden louvers', spanish: 'arched openings, terracotta roof tiles, cream textured plaster', brick: 'exposed red brick (gutka) with white trims', jaali: 'perforated terracotta jaali screen, cream plaster', classic: 'columns, cornices and moulded window frames, beige stone', glass: 'blue-grey glass curtain wall, aluminium composite panels, signage band', cad: 'clean white render' }[style] || style}). Pakistani street context: boundary wall${r.boundary?.gate ? ` with a ${r.boundary.gate} steel gate` : ''}, green lawn, potted plants, a parked car, clear evening sky, warm lights inside. No text or watermark.`;
-  const img = await renderImage(m[2], m[1], prompt);
+  const e = String(req.body.elevation || '').match(/^data:(image\/\w+);base64,(.+)$/);
+  const floors = Math.max(1, Math.min(6, +r.floors || 2));
+  const material = { modern: 'smooth white plaster, a few panels of grey stone cladding, slim black aluminium window frames, vertical wooden louvers on one bay', spanish: 'cream textured plaster, a thin band of terracotta tile eaves over the floor slabs, arched window heads only where the drawing shows them', brick: 'exposed red brick (gutka) with white plaster bands', jaali: 'cream plaster with one perforated terracotta jaali screen panel', classic: 'beige plaster with simple moulded window surrounds and a cornice band', glass: 'blue-grey glass curtain wall in aluminium mullions, aluminium composite panel bands, a signage band on the parapet', cad: 'smooth white plaster' }[style] || style;
+  const prompt = `Image 1 is a 3D massing model seen from the street${e ? '; image 2 is the measured front elevation drawing of the same building' : ''}. Produce ONE photorealistic exterior photograph of this exact building: ${what} in ${r.society || r.city || 'Lahore'}, Pakistan, as built by a good local contractor.
+STRICT GEOMETRY (most important): exactly ${floors} storey${floors > 1 ? 's' : ''} above a low plinth, a FLAT concrete roof with a plain parapet${floors > 1 ? ' and a small stair room (mumty) with a water tank on top' : ''}. Same box shapes, same setbacks and projections, same number and position of windows and doors as image 1${e ? ' and image 2' : ''}, same camera position and angle as image 1. Do NOT add towers, domes, turrets, pitched or tiled roofs, extra floors, balconies, arches or columns that are not in the model. Do not make it grander than the model.
+MATERIALS: ${material}. Realistic, restrained finishes; concrete sunshades (chajjas) over windows casting soft shadows; slight weathering is fine.
+CONTEXT: a typical Pakistani residential street in daylight, soft late-afternoon sun, light haze; ${r.boundary?.wall === false ? 'no boundary wall' : `a ${r.boundary?.height || 7} ft plastered boundary wall with a ${r.boundary?.gate || 'sliding'} black steel gate`}${r.boundary?.guardRoom ? ' and a small guard room' : ''}; a small front lawn, a few potted plants, one or two street trees on the footpath (not in the porch or driveway), a parked car, overhead wires optional.${r.pool ? ' The swimming pool is at the back and not visible from the street.' : ''}
+Photograph look: 24-35 mm lens, eye level, natural colours, true-to-life scale, no people in front of the facade. No text, labels, dimensions or watermark.`;
+  const img = await renderImage(m[2], m[1], prompt, e ? [{ mime: e[1], data: e[2] }] : []);
   res.json({ image: `data:${img.mime};base64,${img.data}`, model: img.model, prompt });
 }));
 

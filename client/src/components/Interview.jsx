@@ -105,6 +105,7 @@ export default function Interview({ onGenerate, busy }) {
       <aside className="card self-start p-4 lg:sticky lg:top-3">
         <h3 className="label">Your brief so far</h3>
         <Spec c={collected} req={req} />
+        <Feasibility items={turn?.feasibility || []} />
         {brief && <p className="mt-3 rounded-lg bg-paper p-2.5 text-xs text-muted">{brief}</p>}
         <button className="btn-primary mt-4 w-full" disabled={busy || loading || !req || !(collected.plot && (collected.kind === 'commercial' ? collected.building : true))} onClick={() => onGenerate(collected, brief)}>
           {busy ? 'Designing…' : done ? 'Generate 3 checked designs' : 'Generate with what I have'}
@@ -124,7 +125,7 @@ function Spec({ c, req }) {
     ['Floors', c.floors],
     ...(c.kind === 'commercial'
       ? [['Programme', (c.program?.length ? c.program : req?.program || []).map((p) => `${p.count}× ${p.name}`).join(', ') || null]]
-      : [['Bedrooms', c.bedrooms ? `${c.bedrooms}${c.attachedBaths !== false ? ', attached baths' : ''}` : null], ['Also', [c.drawing && 'drawing room', c.porch && 'car porch', ...(c.extras || [])].filter(Boolean).join(', ') || null]]),
+      : [['Bedrooms', c.bedrooms ? `${c.bedrooms}${c.attachedBaths !== false ? ', attached baths' : ''}` : null], ['Also', [c.drawing && 'drawing room', c.porch && 'car porch', c.basement && 'basement', c.pool && 'swimming pool', ...(c.extras || [])].filter(Boolean).join(', ') || null]]),
     ['Boundary', c.boundary ? (c.boundary.wall === false ? 'No wall' : `${c.boundary.height || 7} ft wall, ${c.boundary.gate || 'sliding'} gate${c.boundary.guardRoom ? ', guard room' : ''}`) : null],
     ['Elevation', c.facade],
     ['Budget', c.budget],
@@ -138,5 +139,22 @@ function Spec({ c, req }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+// Architect's rules: what cannot be built as asked (block) or needs a compromise (note), from the bylaws and plot size.
+export function Feasibility({ items, title = "Architect's check" }) {
+  if (!items?.length) return null;
+  return (
+    <div className="mt-3 space-y-2">
+      {title && <h4 className="label">{title}</h4>}
+      {items.map((i, k) => (
+        <div key={k} className={`rounded-lg border px-2.5 py-2 text-xs ${i.level === 'block' ? 'border-brick/40 bg-brick-soft text-brick' : 'border-amber-300 bg-amber-50 text-amber-800'}`}>
+          <b>{i.level === 'block' ? 'Not possible: ' : 'Note: '}</b>{i.msg}
+          <div className="mt-1 opacity-80">Fix: {i.fix}</div>
+          {i.rule && <div className="mt-0.5 text-[10px] opacity-60">Rule: {i.rule}</div>}
+        </div>
+      ))}
+    </div>
   );
 }

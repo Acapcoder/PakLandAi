@@ -65,7 +65,7 @@ export async function askJson(system, prompt, { temperature = 0.7, model: prefer
 }
 
 // Image generation: turns a 3D massing snapshot into a photoreal render (Gemini image model).
-export async function renderImage(imageBase64, mime, prompt) {
+export async function renderImage(imageBase64, mime, prompt, extra = []) {
   if (!aiEnabled()) throw new Error('No GEMINI_API_KEY set');
   const list = [env.GEMINI_IMAGE_MODEL, 'gemini-2.5-flash-image', 'gemini-2.5-flash-image-preview', 'gemini-2.0-flash-preview-image-generation'].filter((m, i, a) => m && a.indexOf(m) === i);
   let last;
@@ -77,7 +77,7 @@ export async function renderImage(imageBase64, mime, prompt) {
         method: 'POST', signal: ctrl.signal,
         headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
         body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ inlineData: { mimeType: mime, data: imageBase64 } }, { text: prompt }] }],
+          contents: [{ role: 'user', parts: [{ inlineData: { mimeType: mime, data: imageBase64 } }, ...extra.map((x) => ({ inlineData: { mimeType: x.mime, data: x.data } })), { text: prompt }] }],
           generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
         }),
       }).finally(() => clearTimeout(timer));

@@ -36,10 +36,12 @@ const ElevationView = forwardRef(function ElevationView({ script, req, style = '
     const arch = st.arch;
     const x1 = EX(x), y1 = EY(z + h), ww = w * S, hh = h * S;
     return <g key={key2}>
+      {style !== 'cad' && <rect x={x1 - 6} y={y1 - 2} width={ww + 12} height={hh * 0.35} fill="#000" opacity="0.13" />}
       {st.classic ? <path d={`M${x1 - 8} ${y1 - 4} L${x1 + ww / 2} ${y1 - 18} L${x1 + ww + 8} ${y1 - 4} Z`} fill="#fff" stroke="#111" strokeWidth="1" /> : <rect x={x1 - 6} y={y1 - 9} width={ww + 12} height={7} fill={style === 'cad' ? '#111' : st.accent} />}
       {arch
-        ? <path d={`M${x1} ${y1 + hh} V${y1 + ww / 2} A${ww / 2} ${ww / 2} 0 0 1 ${x1 + ww} ${y1 + ww / 2} V${y1 + hh} Z`} fill={st.glass} stroke={st.frame} strokeWidth="2.2" />
-        : <rect x={x1} y={y1} width={ww} height={hh} fill={st.glass} stroke={st.frame} strokeWidth="2.2" />}
+        ? <path d={`M${x1} ${y1 + hh} V${y1 + ww / 2} A${ww / 2} ${ww / 2} 0 0 1 ${x1 + ww} ${y1 + ww / 2} V${y1 + hh} Z`} fill={style !== 'cad' ? 'url(#winGlass)' : st.glass} stroke={st.frame} strokeWidth="2.2" />
+        : <rect x={x1} y={y1} width={ww} height={hh} fill={style !== 'cad' ? 'url(#winGlass)' : st.glass} stroke={st.frame} strokeWidth="2.2" />}
+      {style !== 'cad' && <path d={`M${x1 + ww * 0.15} ${y1 + hh} L${x1 + ww * 0.55} ${y1 + (arch ? ww / 2 : 0)} L${x1 + ww * 0.75} ${y1 + (arch ? ww / 2 : 0)} L${x1 + ww * 0.35} ${y1 + hh} Z`} fill="#fff" opacity="0.16" />}
       {Array.from({ length: mull - 1 }, (_, i) => <line key={i} x1={x1 + ((i + 1) * ww) / mull} x2={x1 + ((i + 1) * ww) / mull} y1={y1 + (arch ? ww / 2 : 0)} y2={y1 + hh} stroke={st.frame} strokeWidth="1.2" />)}
       <line x1={x1} x2={x1 + ww} y1={y1 + hh * 0.27} y2={y1 + hh * 0.27} stroke={st.frame} strokeWidth="0.9" />
       <rect x={x1 - 5} y={y1 + hh} width={ww + 10} height={5} fill={style === 'cad' ? '#d5dbe3' : st.band} stroke="#111" strokeWidth="0.6" />
@@ -67,11 +69,12 @@ const ElevationView = forwardRef(function ElevationView({ script, req, style = '
           {Array.from({ length: Math.floor(r.w / 0.8) }, (_, k) => <line key={k} x1={x1 + k * 0.8 * S} x2={x1 + k * 0.8 * S} y1={EY(z0 + 3.5)} y2={EY(z0)} stroke="#111" strokeWidth="0.8" />)}
         </g>);
       } else if (!openBay) {
-        floors.push(<rect key={`w${r.id}`} x={x1} y={EY(z1)} width={w} height={(z1 - z0) * S} fill={st.glassWall ? 'url(#cw)' : st.brick ? 'url(#brick)' : st.wall} stroke="#111" strokeWidth="1.2" />);
+        floors.push(<rect key={`w${r.id}`} x={x1} y={EY(z1)} width={w} height={(z1 - z0) * S} fill={st.glassWall ? 'url(#cw)' : st.brick ? 'url(#brick)' : style !== 'cad' ? 'url(#wallGrad)' : st.wall} stroke="#111" strokeWidth="1.2" />);
         if (st.classic) floors.push(<g key={`pil${r.id}`}>{[r.x, r.x + r.w - 1].map((px, k) => <g key={k}><rect x={EX(px)} y={EY(z1 - 0.2)} width={S} height={(z1 - z0 - 0.2) * S} fill="#f6f0e2" stroke="#111" strokeWidth="0.8" /><rect x={EX(px) - 3} y={EY(z1 - 0.2)} width={S + 6} height={6} fill="#fff" stroke="#111" strokeWidth="0.8" /><rect x={EX(px) - 3} y={EY(z0 + 0.5)} width={S + 6} height={0.5 * S} fill="#fff" stroke="#111" strokeWidth="0.8" /></g>)}</g>);
       }
     });
     // floor band
+    if (style !== 'cad') floors.push(<rect key={`bsh${i}`} x={EX(0)} y={EY(z1) + S * 0.9} width={L.W * S} height={S * 0.7} fill="#000" opacity="0.12" />);
     floors.push(<rect key={`band${i}`} x={EX(0)} y={EY(z1)} width={L.W * S} height={S * 0.9} fill={style === 'cad' ? '#fff' : st.band} stroke="#111" strokeWidth="1.4" />);
     if (!st.glassWall) ev.windows.filter((w) => w.floor === i && !w.vertical && Math.abs(w.y1) < 0.05).forEach((w, k) => {
       const room = f.rooms.find((r) => r.name === w.room);
@@ -125,15 +128,20 @@ const ElevationView = forwardRef(function ElevationView({ script, req, style = '
           <path d={`M${S * 0.6} ${S * 0.4} L${S * 1.8} ${S * 0.4} L${S * 0.4} ${S * 2.2} Z`} fill="#ffffff" opacity="0.18" />
         </pattern>
         <linearGradient id="glassGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#a9c6dc" /><stop offset="1" stopColor="#5d86a6" /></linearGradient>
+        <linearGradient id="winGlass" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stopColor="#dbe9f3" /><stop offset="0.45" stopColor={st.glass} /><stop offset="1" stopColor="#4d6f8a" /></linearGradient>
+        <linearGradient id="wallGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={st.wall} /><stop offset="1" stopColor={st.wall} stopOpacity="0.82" /></linearGradient>
+        <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8db56f" /><stop offset="1" stopColor="#6d9653" /></linearGradient>
+        <filter id="drop" x="-5%" y="-5%" width="115%" height="115%"><feDropShadow dx="6" dy="4" stdDeviation="5" floodColor="#000" floodOpacity="0.22" /></filter>
         <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#cfe3f3" /><stop offset="1" stopColor="#fbf6ec" /></linearGradient>
       </defs>
       <rect width={vbW} height={vbH} fill={style === 'cad' ? '#fff' : 'url(#sky)'} />
-      {style !== 'cad' && [ML - 120, ML + SW * S + 20].map((tx, k) => <g key={k} opacity="0.9"><rect x={tx + 38} y={EY(9)} width={8} height={9 * S} fill="#6b4f35" /><circle cx={tx + 42} cy={EY(14)} r={5.5 * S} fill="#6f9a5a" /><circle cx={tx + 20} cy={EY(11.5)} r={3.6 * S} fill="#5d8a4b" /><circle cx={tx + 64} cy={EY(12)} r={3.8 * S} fill="#7aa665" /></g>)}
+      {style !== 'cad' && [EX(-ox) + 2 * S, EX(L.W + ox) - 2 * S].map((tx, k) => <g key={k} opacity="0.95"><rect x={tx - 4} y={EY(10)} width={8} height={10 * S} fill="#5e4630" /><circle cx={tx} cy={EY(15)} r={4.6 * S} fill="#5d8a4b" /><circle cx={tx - 2.4 * S} cy={EY(12.5)} r={3 * S} fill="#6f9a5a" /><circle cx={tx + 2.6 * S} cy={EY(13)} r={3.2 * S} fill="#7aa665" /><circle cx={tx + S} cy={EY(16.5)} r={2.6 * S} fill="#87b371" opacity="0.8" /></g>)}
       {/* ground */}
-      <rect x={ML - 20} y={EY(0)} width={SW * S + 40} height={S * 1.2} fill="#eef1f5" />
+      <rect x={ML - 20} y={EY(0)} width={SW * S + 40} height={S * 1.2} fill={style !== 'cad' ? '#b9b3a6' : '#eef1f5'} />
+      {style !== 'cad' && <rect x={ML - 20} y={EY(0.6)} width={SW * S + 40} height={S * 0.6} fill="url(#grass)" />}
       {/* plinth */}
       <rect x={EX(0)} y={EY(H.plinth)} width={L.W * S} height={H.plinth * S} fill={style === 'cad' ? '#e3e8ef' : '#8d8a84'} stroke="#111" strokeWidth="1.2" />
-      {floors}
+      <g filter={style !== 'cad' ? 'url(#drop)' : undefined}>{floors}</g>
       {/* style features */}
       {(() => {
         const bay = feature;
