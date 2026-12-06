@@ -21,16 +21,29 @@ export function feasibility(req = {}) {
   if (req.pool) {
     const p = rule('pool');
     const spare = D - 44; // ground floor needs about 44 ft of depth for front rooms, stair band and back rooms
-    if (marla < p.params.minMarla) items.push({ level: 'block', key: 'pool', msg: `A swimming pool is not practical on ${marla} marla: it needs an open lawn of about ${p.params.minOpenDepth} × ${p.params.minWidth} ft, which needs ${p.params.minMarla} marla or more.`, fix: 'Drop the pool, or plan a rooftop plunge pool with a structural engineer.', rule: p.title });
-    else if (spare < p.params.minOpenDepth) items.push({ level: 'warn', key: 'pool', msg: `The pool needs ${p.params.minOpenDepth} ft of open lawn; after the house this plot leaves about ${Math.max(0, Math.round(spare))} ft, so the back rooms get smaller.`, fix: 'Accept smaller back rooms, or drop the pool.', rule: p.title });
+    if (marla < 5) {
+      items.push({ level: 'block', key: 'pool', msg: `A swimming pool is not physically practical on ${marla} marla due to minimal footprint.`, fix: 'Drop the pool, or use a compact jacuzzi/tub inside a bath or terrace.', rule: p.title });
+    } else if (marla < p.params.minMarla) {
+      items.push({ level: 'warn', key: 'pool', msg: `A full-size pool is tight on ${marla} marla, but a compact plunge pool (about 7 × 10 ft) is practical.`, fix: 'Use a compact rear-courtyard plunge pool, an indoor/basement plunge pool with waterproofing & exhaust ventilation, or a structurally reinforced rooftop plunge pool.', rule: p.title });
+    } else if (spare < p.params.minOpenDepth) {
+      items.push({ level: 'warn', key: 'pool', msg: `A standard ${p.params.minOpenDepth} ft pool lawn leaves tighter back rooms (~${Math.max(0, Math.round(spare))} ft spare).`, fix: 'Use a compact 8 × 12 ft lap/plunge pool to keep full-size bedrooms, or trim rear room depths slightly.', rule: p.title });
+    }
   }
   if (req.basement) {
     const b = rule('basement');
-    if (marla < b.params.minMarla) items.push({ level: 'block', key: 'basement', msg: `Societies do not approve a basement on ${marla} marla: digging next to attached neighbours undermines their foundations. Basements are allowed from ${b.params.minMarla} marla.`, fix: 'Use an extra floor or a store on the roof instead.', rule: b.title });
+    if (marla < 5) {
+      items.push({ level: 'block', key: 'basement', msg: `A basement is not practical on ${marla} marla because excavation is too close to neighbouring foundations on both sides.`, fix: 'Add an upper floor or rooftop mumty room instead.', rule: b.title });
+    } else if (marla < b.params.minMarla) {
+      items.push({ level: 'warn', key: 'basement', msg: `On ${marla} marla, a full wall-to-wall basement can affect neighbouring foundations and may need society NOC.`, fix: 'Plan a partial/central basement set back 3–4 ft from shared walls with engineered shoring & waterproofing (great for a compact indoor plunge pool or lounge), and confirm with your society.', rule: b.title });
+    }
   }
 
   // A car porch needs 16 ft, the stair band 12 ft and the back rooms at least 10 ft of buildable depth.
-  if (req.kind !== 'commercial' && req.porch !== false && D < 38) items.push({ level: 'block', key: 'porch', msg: `After setbacks the buildable depth is only ${Math.round(D)} ft; a car porch (16 ft) + stair (12 ft) + rooms behind (10 ft) need 38 ft.`, fix: 'Park on the street or in front of the gate and use the front for an entrance lobby; or ask for a smaller front setback (corner plots often get one).', rule: KB.find((e) => /porch/i.test(e.title))?.title || 'Car porch and gate' });
+  if (req.kind !== 'commercial' && req.porch !== false && D < 28) {
+    items.push({ level: 'block', key: 'porch', msg: `After setbacks the buildable depth is only ${Math.round(D)} ft, which cannot fit both a car porch and living rooms.`, fix: 'Park outside the gate and use the front for an entrance lobby.', rule: KB.find((e) => /porch/i.test(e.title))?.title || 'Car porch and gate' });
+  } else if (req.kind !== 'commercial' && req.porch !== false && D < 38) {
+    items.push({ level: 'warn', key: 'porch', msg: `Buildable depth is ${Math.round(D)} ft — tight for a full 16 ft porch plus deep back rooms.`, fix: 'Use a compact 14–15 ft hatchback porch or open driveway, and keep the stair compact along one side.', rule: KB.find((e) => /porch/i.test(e.title))?.title || 'Car porch and gate' });
+  }
 
   const perFloor = W * D * cap.efficiency;
   if (req.kind === 'commercial') {

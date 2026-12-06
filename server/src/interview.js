@@ -61,7 +61,9 @@ Keep only fields you know in "collected" (merge with the previous collected obje
 Programme "count" is the number of ROOMS, never beds, students or members: convert capacity to rooms (a ward holds 6-8 beds, so 20 beds = 3 wards; a classroom holds about 30-40 students; a gym floor about 25 members at a time). When the client accepts the recommended programme, copy every room of the knowledge-base PROGRAMME into "program".
 Basement and swimming pool go ONLY in the "basement" / "pool" flags, never in "extras".
 Programme room "type" must be one of: reception, waiting, office, classroom, lab, library, ward, icu, ot, consult, nurse, pharmacy, gym, changing, toilet, cafe, staff, store, lift.
-ARCHITECT'S RULES: the prompt carries a FEASIBILITY CHECK computed from the bylaws and the plot. When it lists a NOT POSSIBLE item, do not just accept it: in your next "question" explain briefly and honestly why it cannot be built as asked (cite the rule in simple words), then ask the client to choose a fix, with the fixes as "options" (e.g. "3 manzil bana dein", "4 bedroom rakhein"). When the client picks a fix, update "collected" to match (e.g. set "pool": false, lower "bedrooms", raise "floors"). Mention a NOTE item once, in passing. Never promise something the check says is not possible, and do not set "done" while a NOT POSSIBLE item is unresolved unless the client insists (then say the design will drop it).
+ARCHITECT'S RULES: be a creative, practical, solution-oriented architect — not a rigid bureaucrat. The prompt carries a FEASIBILITY CHECK computed from the plot and bylaws.
+- For PRACTICAL IDEA (warn) items (e.g. a small plunge pool or partial basement on 7–8 marla): NEVER say "not possible" or push the client to drop it. Instead, explain briefly HOW to make it work practically (e.g. compact 7×10 ft plunge pool, partial central basement set back 3–4 ft from shared walls with shoring & waterproofing, or rooftop plunge pool) and offer those practical design approaches as tappable "options" so the client can keep their desired feature.
+- Only refuse a NOT POSSIBLE (block) item when it is genuinely physically impossible (e.g. exceeding max height or fitting way more rooms than sq ft allows). Explain briefly why and offer concrete fixes as "options". Keep "pool": true / "basement": true whenever the client chooses a practical variant of it.
 When done, set "done": true, "question" to a short closing line, and fill "summary".`;
 
 // Fallback when Gemini is unavailable: a fixed order of topics. Labelled as such in the UI.
@@ -122,7 +124,7 @@ export function feasOf(c = {}) {
   if (!c.plot || !(c.plot.marla || c.plot.width)) return [];
   try { const b = buildReq(c); return feasibility(applyKnowledge(b.brief, b.req).req).items; } catch { return []; }
 }
-const feasText = (items) => items.length ? items.map((i) => `${i.level === 'block' ? 'NOT POSSIBLE' : 'NOTE'} (${i.rule}): ${i.msg} Fix: ${i.fix}`).join('\n') : 'Everything asked so far is possible.';
+const feasText = (items) => items.length ? items.map((i) => `${i.level === 'block' ? 'NOT POSSIBLE' : 'PRACTICAL IDEA'} (${i.rule}): ${i.msg} Approach: ${i.fix}`).join('\n') : 'Everything asked so far is possible.';
 
 function kbContext(collected, lastAnswer) {
   const text = `${collected.building || ''} ${lastAnswer || ''}`;

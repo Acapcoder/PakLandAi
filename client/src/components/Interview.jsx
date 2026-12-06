@@ -69,8 +69,8 @@ export default function Interview({ onGenerate, busy }) {
   const done = turn?.done;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="card flex min-h-[460px] flex-col overflow-hidden">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="card flex h-[calc(100vh-146px)] min-h-[420px] max-h-[760px] flex-col overflow-hidden">
         <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
           <div className="flex items-center gap-2 text-sm">
             <span className="grid h-7 w-7 place-items-center rounded-full bg-ink text-xs font-bold text-white">PA</span>
@@ -98,7 +98,7 @@ export default function Interview({ onGenerate, busy }) {
             </div>
           </div>
         )}
-        {lang && <ol className="flex-1 space-y-3 overflow-y-auto p-4" style={{ maxHeight: 520 }}>
+        {lang && <ol className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
           {history.map((h, i) => h.role === 'assistant' ? (
             <li key={i} className="max-w-[85%]">
               <div className="rounded-2xl rounded-tl-sm bg-paper px-4 py-2.5">
@@ -137,7 +137,7 @@ export default function Interview({ onGenerate, busy }) {
         {error && <p className="m-3 rounded-lg bg-brick-soft px-3 py-2 text-sm text-brick">{error} <button className="underline" onClick={() => ask(history.filter((h, i) => !(i === history.length - 1 && h.role === 'assistant')), collected)}>Retry</button></p>}
       </div>
 
-      <aside className="card self-start p-4 lg:sticky lg:top-3">
+      <aside className="card self-start p-4 lg:sticky lg:top-2 lg:max-h-[calc(100vh-146px)] lg:overflow-y-auto">
         <h3 className="label">Your brief so far</h3>
         <Spec c={collected} req={req} />
         <Feasibility items={turn?.feasibility || []} />
@@ -184,9 +184,9 @@ export function Feasibility({ items, title = "Architect's check" }) {
     <div className="mt-3 space-y-2">
       {title && <h4 className="label">{title}</h4>}
       {items.map((i, k) => (
-        <div key={k} className={`rounded-lg border px-2.5 py-2 text-xs ${i.level === 'block' ? 'border-brick/40 bg-brick-soft text-brick' : 'border-amber-300 bg-amber-50 text-amber-800'}`}>
-          <b>{i.level === 'block' ? 'Not possible: ' : 'Note: '}</b>{i.msg}
-          <div className="mt-1 opacity-80">Fix: {i.fix}</div>
+        <div key={k} className={`rounded-lg border px-2.5 py-2 text-xs ${i.level === 'block' ? 'border-brick/40 bg-brick-soft text-brick' : 'border-ok/35 bg-ok-soft text-ink'}`}>
+          <b className={i.level === 'block' ? 'text-brick' : 'text-ok'}>{i.level === 'block' ? 'Not possible: ' : 'Practical approach: '}</b>{i.msg}
+          <div className="mt-1 opacity-85">{i.level === 'block' ? 'Fix: ' : 'How to do it: '}{i.fix}</div>
           {i.rule && <div className="mt-0.5 text-[10px] opacity-60">Rule: {i.rule}</div>}
         </div>
       ))}
