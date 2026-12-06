@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Logo } from '../App.jsx';
+import ScrollHouse3D from './ScrollHouse3D.jsx';
+import { PLANS } from '../../../shared/plans.js';
 import '../landing.css';
 
 /* ---------------------------------------------------------------------------
@@ -224,6 +226,8 @@ export default function Landing({ onStart, onLogin, health }) {
   const sceneRef = useRef(null);
   const cta = useRef(null);
   const [scrolled, setScrolled] = useState(false);
+  const [currency, setCurrency] = useState('PKR');
+  const formatPrice = (p) => (p.pricePkr === 0 ? (currency === 'PKR' ? 'PKR 0' : '$0') : currency === 'PKR' ? `PKR ${p.pricePkr.toLocaleString()}` : `$${p.priceUsd}`);
   useReveal();
 
   useEffect(() => {
@@ -280,9 +284,11 @@ export default function Landing({ onStart, onLogin, health }) {
           <nav className="flex items-center gap-1 text-sm">
             <a href="#who" className="nav-link hidden px-3 py-1.5 text-muted hover:text-ink sm:inline">Customer</a>
             <a href="#problem" className="nav-link hidden px-3 py-1.5 text-muted hover:text-ink sm:inline">Problem</a>
-            <a href="#better" className="nav-link hidden px-3 py-1.5 text-muted hover:text-ink md:inline">Why better</a>
+            <a href="#pay" className="nav-link hidden px-3 py-1.5 text-muted hover:text-ink md:inline">Why pay</a>
+            <a href="#better" className="nav-link hidden px-3 py-1.5 text-muted hover:text-ink md:inline">Better</a>
+            <a href="#pricing" className="nav-link hidden px-3 py-1.5 text-muted hover:text-ink sm:inline">Pricing</a>
             <button className="btn-ghost py-1.5!" onClick={onLogin}>Log in</button>
-            <button className="btn-primary py-1.5!" onClick={onStart}>Get started</button>
+            <button className="btn-primary py-1.5!" onClick={() => onStart('free')}>Get started</button>
           </nav>
         </div>
       </header>
@@ -290,7 +296,6 @@ export default function Landing({ onStart, onLogin, health }) {
       {/* ------------------------------------------------------------ hero */}
       <section id="top" className="hero">
         <div className="hero-bg" aria-hidden="true">
-          <div className="bp-grid" />
           <div className="blob blob-a" />
           <div className="blob blob-b" />
         </div>
@@ -314,7 +319,7 @@ export default function Landing({ onStart, onLogin, health }) {
             </p>
 
             <div className="hero-fade mt-7 flex flex-wrap items-center gap-3" data-d="2">
-              <button className="btn-primary px-6! py-3! text-base" onClick={onStart}>Start designing, free</button>
+              <button className="btn-primary px-6! py-3! text-base" onClick={() => onStart('free')}>Start designing, free</button>
               <a href="#who" className="btn-ghost px-5! py-3! text-base">Why we built it ↓</a>
             </div>
 
@@ -328,22 +333,9 @@ export default function Landing({ onStart, onLogin, health }) {
             </dl>
           </div>
 
-          {/* 3D layering scene */}
-          <div className="scene hero-fade" ref={sceneRef} data-d="2">
-            <div className="scene-tilt">
-              <div className="scene-bob">
-                <figure className="layer layer-render"><img src="/landing/render.webp" alt="Photoreal render of a designed building" /></figure>
-                <figure className="layer layer-elev"><img src="/landing/elevation.webp" alt="Front elevation drawing" /></figure>
-                <figure className="layer layer-3d"><img src="/landing/model3d.webp" alt="3D model of the house" /></figure>
-                <figure className="layer layer-plan">
-                  <img src="/landing/plan.webp" alt="Checked furnished floor plan" />
-                  <span className="scan" aria-hidden="true" />
-                </figure>
-                <span className="chip-float chip-ok">✓ 8 / 8 checks passed</span>
-                <span className="chip-float chip-cost"><b>Cost</b> · PKR estimate</span>
-                <span className="chip-float chip-dxf">DXF · PDF · OBJ</span>
-              </div>
-            </div>
+          {/* Live Interactive Three.js 3D House in Hero */}
+          <div className="hero-fade" data-d="2">
+            <ScrollHouse3D progress={progress} />
           </div>
         </div>
       </section>
@@ -353,8 +345,8 @@ export default function Landing({ onStart, onLogin, health }) {
         <div className="mx-auto max-w-6xl px-5 py-16 lg:py-20">
           <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
             <div data-reveal>
-              <p className="kicker text-brick">01 — The customer</p>
-              <h2 className="q-title mt-3">Who is it for?</h2>
+              <p className="kicker text-brick">01 — Who is your customer?</p>
+              <h2 className="q-title mt-3">Who is your customer?</h2>
             </div>
             <p className="answer-lede text-muted lg:pb-2" data-reveal data-delay="1">
               <span className="font-semibold text-ink">Small builders, plot dealers and society sales offices —
@@ -389,7 +381,7 @@ export default function Landing({ onStart, onLogin, health }) {
         <div className="relative mx-auto max-w-6xl px-5 py-16 lg:py-20">
           <div className="grid gap-10 lg:grid-cols-[1fr_1.05fr]">
             <div>
-              <p className="kicker text-[#ff9f7c]" data-reveal>02 — The pain today</p>
+              <p className="kicker text-[#ff9f7c]" data-reveal>02 — What painful problem do they have today?</p>
               <h2 className="q-title mt-3 text-white" data-reveal data-delay="1">
                 One concept.<br />Two weeks.<br /><span className="text-white/45">And already out of date.</span>
               </h2>
@@ -430,7 +422,7 @@ export default function Landing({ onStart, onLogin, health }) {
       <section id="pay" className="bg-paper">
         <div className="mx-auto max-w-6xl px-5 py-16 lg:py-20">
           <div className="max-w-3xl">
-            <p className="kicker text-brick" data-reveal>03 — Why they pay</p>
+            <p className="kicker text-brick" data-reveal>03 — Why would they pay for your solution?</p>
             <h2 className="q-title mt-3" data-reveal data-delay="1">It pays for itself in one meeting.</h2>
             <p className="answer-lede mt-4 text-muted" data-reveal data-delay="2">
               Not a prettier picture. Time the builder was going to spend anyway, and a buyer who
@@ -465,7 +457,7 @@ export default function Landing({ onStart, onLogin, health }) {
       <section id="better" className="border-y border-line bg-panel">
         <div className="mx-auto max-w-6xl px-5 py-16 lg:py-20">
           <div className="max-w-3xl">
-            <p className="kicker text-brick" data-reveal>04 — Why it’s better</p>
+            <p className="kicker text-brick" data-reveal>04 — How is it better than what they use now?</p>
             <h2 className="q-title mt-3" data-reveal data-delay="1">
               The AI never draws.<br /><span className="text-brick">Code checks it.</span>
             </h2>
@@ -560,6 +552,98 @@ export default function Landing({ onStart, onLogin, health }) {
         </div>
       </section>
 
+      {/* ------------------------------------------------------------ pricing (Free -> Tier 3) */}
+      <section id="pricing" className="border-b border-line bg-paper">
+        <div className="mx-auto max-w-6xl px-5 py-16 lg:py-20">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-2xl" data-reveal>
+              <p className="kicker text-brick">Transparent Pricing · Free to Tier 3</p>
+              <h2 className="q-title mt-2">All features unlocked in Free.<br /><span className="text-muted">Only usage scales.</span></h2>
+              <p className="mt-3 text-sm leading-relaxed text-muted">
+                Grounded in real Gemini token rates (~PKR 15 per 3-concept checked house). Free users get 2D SVG, 3D viewer, live edits, cost estimates, DXF export, and photoreal renders with a monthly usage limit.
+              </p>
+            </div>
+            <div className="inline-flex rounded-lg border border-line bg-panel p-1 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => setCurrency('PKR')}
+                className={`rounded-md px-3 py-1.5 transition ${currency === 'PKR' ? 'bg-ink text-white' : 'text-muted hover:text-ink'}`}
+              >
+                PKR
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrency('USD')}
+                className={`rounded-md px-3 py-1.5 transition ${currency === 'USD' ? 'bg-ink text-white' : 'text-muted hover:text-ink'}`}
+              >
+                USD
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            {PLANS.map((p) => (
+              <div
+                key={p.id}
+                className={`flex flex-col rounded-2xl border p-5 transition ${
+                  p.featured ? 'border-brick bg-panel ring-2 ring-brick/20' : 'border-line bg-panel'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-extrabold tracking-widest text-muted uppercase">{p.tier}</span>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                      p.featured ? 'bg-brick text-white' : p.id === 'free' ? 'bg-ok-soft text-ok' : 'bg-paper text-ink'
+                    }`}
+                  >
+                    {p.badge}
+                  </span>
+                </div>
+                <h3 className="mt-2 text-lg font-extrabold">{p.name}</h3>
+                <p className="mt-1 text-xs text-muted">{p.tagline}</p>
+
+                <div className="mt-4 flex items-baseline gap-1">
+                  <span className="text-3xl font-extrabold tracking-tight tick-num">{formatPrice(p)}</span>
+                  <span className="text-xs font-semibold text-muted">{p.period}</span>
+                </div>
+
+                <div className="mt-4 grid grid-cols-3 gap-1 rounded-xl border border-line bg-paper p-2 text-center text-[11px]">
+                  <div>
+                    <b className="block text-sm text-ink">{p.limits.designs ?? '∞'}</b>
+                    <span className="text-muted">Designs</span>
+                  </div>
+                  <div className="border-x border-line">
+                    <b className="block text-sm text-ink">{p.limits.edits ?? '∞'}</b>
+                    <span className="text-muted">AI Edits</span>
+                  </div>
+                  <div>
+                    <b className="block text-sm text-ink">{p.limits.renders ?? '∞'}</b>
+                    <span className="text-muted">Renders</span>
+                  </div>
+                </div>
+
+                <ul className="mt-4 flex-1 space-y-2 text-xs text-ink/85">
+                  {p.highlights.map((h) => (
+                    <li key={h} className="flex items-start gap-2">
+                      <span className="font-bold text-ok">✓</span>
+                      <span>{h}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <button
+                  type="button"
+                  onClick={() => onStart(p.id)}
+                  className={`mt-5 w-full ${p.featured ? 'btn-primary' : 'btn-dark'}`}
+                >
+                  {p.id === 'free' ? 'Start Free' : `Choose ${p.tier}`}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ------------------------------------------------------------ cta */}
       <section className="cta" ref={cta}>
         <div className="cta-inner mx-auto flex max-w-6xl flex-col items-start justify-between gap-7 px-5 py-16 md:flex-row md:items-center lg:py-20">
@@ -571,7 +655,7 @@ export default function Landing({ onStart, onLogin, health }) {
             </p>
           </div>
           <div className="flex flex-wrap gap-3" data-reveal data-delay="1">
-            <button className="btn-primary px-6! py-3.5! text-base" onClick={onStart}>Design my building →</button>
+            <button className="btn-primary px-6! py-3.5! text-base" onClick={() => onStart('free')}>Design my building →</button>
             <button className="btn border! border-white/25! bg-transparent! px-5! py-3.5! text-base text-white hover:bg-white/10!" onClick={onLogin}>Log in</button>
           </div>
         </div>

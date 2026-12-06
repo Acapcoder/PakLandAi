@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { getPlan, normalizeUsage, remainingFor, PLAN_MAP } from '../../shared/plans.js';
 
 const REDIS_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const REDIS_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -44,15 +45,20 @@ export const mode = () => (useRedis ? 'redis' : onVercel ? 'temporary (/tmp): ad
 
 const hash = (pw, salt) => crypto.scryptSync(pw, salt, 32).toString('hex');
 const id = () => crypto.randomBytes(9).toString('base64url');
-const pub = (u) => ({ id: u.id, name: u.name, email: u.email, company: u.company });
+const pub = (u) => {
+  const plan = getPlan(u.plan).id;
+  const usage = normalizeUsage(u.usage);
+  return { id: u.id, name: u.name, email: u.email, company: u.company, plan, usage, limits: getPlan(plan).limits };
+};
 
-export function register({ name, email, password, company }) {
+export function register({ name, email, password, company, plan }) {
   email = String(email || '').trim().toLowerCase();
   if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('Enter a valid email.');
   if (String(password || '').length < 6) throw new Error('Password needs at least 6 characters.');
   if (db.users.some((u) => u.email === email)) throw new Error('That email already has an account. Log in instead.');
   const salt = id();
-  const u = { id: id(), name: String(name || email.split('@')[0]).slice(0, 60), company: String(company || '').slice(0, 80), email, salt, hash: hash(password, salt), created: Date.now() };
+  const chosenPlan = PLAN_MAP[plan] ? plan : 'free';
+  const u = { id: id(), name: String(name || email.split('@')[0]).slice(0, 60), company: String(company || '').slice(0, 80), email, salt, hash: hash(password, salt), plan: chosenPlan, usage: normalizeUsage(null), created: Date.now() };
   db.users.push(u);
   return session(u);
 }
@@ -80,6 +86,37 @@ export function userFor(token) {
 }
 
 export function logout(token) { delete db.sessions[token]; save(); }
+
+export function setPlan(uid, planId) {
+  if (!PLAN_MAP[planId]) throw new Error('Unknown plan.');
+  const u = db.users.find((x) => x.id === uid);
+  if (!u) throw new Error('User not found.');
+  u.plan = planId;
+  u.usage = normalizeUsage(u.usage);
+  save();
+  return pub(u);
+}
+
+export function checkQuota(uid, kind) {
+  const u = db.users.find((x) => x.id === uid);
+  if (!u) return { ok: false, error: 'Please log in.' };
+  const plan = getPlan(u.plan);
+  const rem = remainingFor(plan.id, u.usage, kind);
+  if (rem <= 0) {
+    const label = kind === 'designs' ? 'house designs' : kind === 'edits' ? 'AI edits' : 'photoreal renders';
+    return { ok: false, error: `You’ve used all ${plan.limits[kind]} monthly ${label} on ${plan.name}. Upgrade your plan to continue.` };
+  }
+  return { ok: true, remaining: rem };
+}
+
+export function recordUsage(uid, kind) {
+  const u = db.users.find((x) => x.id === uid);
+  if (!u) return null;
+  u.usage = normalizeUsage(u.usage);
+  u.usage[kind] = (u.usage[kind] || 0) + 1;
+  save();
+  return pub(u);
+}
 
 const summary = (p) => ({ id: p.id, title: p.title, brief: p.brief, updated: p.updated, created: p.created, pass: p.pass, versions: (p.versions || []).length });
 export const listProjects = (uid) => db.projects.filter((p) => p.userId === uid).sort((a, b) => b.updated - a.updated).map(summary);

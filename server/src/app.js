@@ -44,11 +44,14 @@ app.post('/api/auth/register', wrap((req, res) => res.json(db.register(req.body)
 app.post('/api/auth/login', wrap((req, res) => res.json(db.login(req.body))));
 app.get('/api/auth/me', auth, (req, res) => res.json({ user: req.user }));
 app.post('/api/auth/logout', auth, (req, res) => { db.logout(req.token); res.json({ ok: true }); });
+app.post('/api/billing/plan', auth, wrap((req, res) => res.json({ user: db.setPlan(req.user.id, req.body.plan) })));
 
 app.post('/api/brief', wrap((req, res) => res.json(parseBrief(req.body.brief))));
 
 // Streams progress lines as NDJSON, then the result.
 app.post('/api/generate', auth, async (req, res) => {
+  const q = db.checkQuota(req.user.id, 'designs');
+  if (!q.ok) return res.status(402).json({ error: q.error, code: 'QUOTA_EXCEEDED' });
   let brief = String(req.body.brief || '').slice(0, 2000);
   let preset = null;
   if (req.body.collected) { const b = buildReq(req.body.collected); preset = b.req; brief = brief || b.brief; }
@@ -60,10 +63,12 @@ app.post('/api/generate', auth, async (req, res) => {
   try {
     const result = await generate(brief, (msg) => send({ type: 'progress', msg, t: Date.now() - t0 }), preset);
     result.brief = brief;
-    send({ type: 'result', result, ms: Date.now() - t0 });
+    const user = db.recordUsage(req.user.id, 'designs');
+    send({ type: 'result', result, user, ms: Date.now() - t0 });
   } catch (e) {
     send({ type: 'error', error: e.message || String(e) });
   }
+  await db.flush().catch(() => {}); // on Vercel, finish the Redis write before the function is frozen
   res.end();
 });
 
@@ -76,6 +81,8 @@ app.post('/api/interview', auth, wrap(async (req, res) => {
 
 // Photoreal render: the 3D view snapshot plus the brief goes to the Gemini image model.
 app.post('/api/render', auth, wrap(async (req, res) => {
+  const q = db.checkQuota(req.user.id, 'renders');
+  if (!q.ok) return res.status(402).json({ error: q.error, code: 'QUOTA_EXCEEDED' });
   const m = String(req.body.image || '').match(/^data:(image\/\w+);base64,(.+)$/);
   if (!m) throw new Error('Send the 3D snapshot as a data URL.');
   const r = req.body.req || {};
@@ -90,12 +97,17 @@ MATERIALS: ${material}. Realistic, restrained finishes; concrete sunshades (chaj
 CONTEXT: a typical Pakistani residential street in daylight, soft late-afternoon sun, light haze; ${r.boundary?.wall === false ? 'no boundary wall' : `a ${r.boundary?.height || 7} ft plastered boundary wall with a ${r.boundary?.gate || 'sliding'} black steel gate`}${r.boundary?.guardRoom ? ' and a small guard room' : ''}; a small front lawn, a few potted plants, one or two street trees on the footpath (not in the porch or driveway), a parked car, overhead wires optional.${r.pool ? ' The swimming pool is at the back and not visible from the street.' : ''}
 Photograph look: 24-35 mm lens, eye level, natural colours, true-to-life scale, no people in front of the facade. No text, labels, dimensions or watermark.`;
   const img = await renderImage(m[2], m[1], prompt, e ? [{ mime: e[1], data: e[2] }] : []);
-  res.json({ image: `data:${img.mime};base64,${img.data}`, model: img.model, prompt });
+  const user = db.recordUsage(req.user.id, 'renders');
+  res.json({ image: `data:${img.mime};base64,${img.data}`, model: img.model, prompt, user });
 }));
 
 app.post('/api/edit', auth, wrap(async (req, res) => {
+  const q = db.checkQuota(req.user.id, 'edits');
+  if (!q.ok) return res.status(402).json({ error: q.error, code: 'QUOTA_EXCEEDED' });
   const { script, req: r, instruction } = req.body;
-  res.json(await edit(script, r, String(instruction || '').slice(0, 500)));
+  const out = await edit(script, r, String(instruction || '').slice(0, 500));
+  if (out.ok && out.via === 'ai') out.user = db.recordUsage(req.user.id, 'edits');
+  res.json(out);
 }));
 
 app.post('/api/check', wrap((req, res) => {
